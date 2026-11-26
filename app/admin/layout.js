@@ -1,0 +1,33 @@
+'use client';
+
+import './admin.css';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import RouteGuard from '../../components/RouteGuard';
+
+export default function AdminLayout({ children }) {
+  const pathname = usePathname();
+  const links = [
+    { href:'/admin', label:'⌂ Command center' },
+    { href:'/admin/users', label:'♙ Users' },
+    { href:'/admin/sellers', label:'◆ Sellers' },
+    { href:'/admin/products', label:'▦ Products' },
+    { href:'/admin/payouts', label:'◉ Payouts' },
+    { href:'/admin/settings', label:'⚙ Settings' }
+  ];
+
+  return (
+    <RouteGuard requiredRole="admin">
+      <main className="dashboard-page admin-page">
+        <aside className="sidebar">
+          <Link className="logo" href="/"><span>V</span> VENDO</Link>
+          <nav>
+            {links.map(link => <Link className={pathname===link.href?'active':''} href={link.href} key={link.href}>{link.label}</Link>)}
+          </nav>
+          <div className="seller-profile"><div className="avatar admin-avatar">VD</div><div><strong>Main administrator</strong><span>Administrator account</span></div></div>
+        </aside>
+        {children}
+      </main>
+    </RouteGuard>
+  );
+}

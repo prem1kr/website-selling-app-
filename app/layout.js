@@ -1,0 +1,15 @@
+import './globals.css';
+import Providers from './providers';
+
+export const metadata = {
+  title: 'Vendo — Digital Goods Marketplace',
+  description: 'Discover, buy, and sell premium websites, apps, UI kits, and source code.',
+};
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <body><Providers>{children}</Providers></body>
+    </html>
+  );
+}

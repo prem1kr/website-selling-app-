@@ -1,0 +1,96 @@
+import { NextResponse } from 'next/server';
+import mongoose from 'mongoose';
+import connectToDatabase from '../../../../lib/db/mongoose';
+import Product from '../../../../lib/db/models/Product';
+import { getCurrentUser, hasRole } from '../../../../lib/auth/session';
+import { serializeProduct } from '../../../../lib/db/serializers';
+
+async function findAccessibleProduct(id, user) {
+  if (!mongoose.Types.ObjectId.isValid(id)) return null;
+  const product = await Product.findById(id);
+  if (!product) return null;
+  if (product.status === 'Published' || hasRole(user, ['admin'])) return product;
+  if (user?.role === 'seller' && String(product.sellerId) === String(user._id)) return product;
+  return null;
+}
+
+export async function GET(request, { params }) {
+  try {
+    await connectToDatabase();
+    const { id } = await params;
+    const user = await getCurrentUser(request);
+    const product = await findAccessibleProduct(id, user);
+    if (!product) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
+    return NextResponse.json({ data: serializeProduct(product) });
+  } catch (error) {
+    console.error('Product lookup failed:', error);
+    return NextResponse.json({ error: 'Unable to load product.' }, { status: 500 });
+  }
+}
+
+export async function PATCH(request, { params }) {
+  try {
+    await connectToDatabase();
+    const { id } = await params;
+    const user = await getCurrentUser(request);
+    if (!hasRole(user, ['seller', 'admin'])) {
+      return NextResponse.json({ error: 'Seller access required.' }, { status: user ? 403 : 401 });
+    }
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: 'Invalid product ID.' }, { status: 400 });
+    }
+
+    const product = await Product.findById(id);
+    if (!product || (user.role !== 'admin' && String(product.sellerId) !== String(user._id))) {
+      return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
+    }
+
+    const body = await request.json();
+    for (const field of ['title', 'category', 'description', 'badge', 'version', 'fileSize', 'demoUrl', 'sourceFile', 'productImage', 'demoVideo']) {
+      if (body[field] !== undefined) product[field] = String(body[field]).trim();
+    }
+    if (body.price !== undefined) {
+      const price = Number(body.price);
+      if (!Number.isFinite(price) || price < 0) {
+        return NextResponse.json({ error: 'Price must be a non-negative number.' }, { status: 400 });
+      }
+      product.price = price;
+    }
+    for (const field of ['tech', 'features', 'includes']) {
+      if (body[field] !== undefined) product[field] = Array.isArray(body[field]) ? body[field].map(String).slice(0, 100) : [];
+    }
+    if (user.role === 'admin' && ['Draft', 'Review', 'Published', 'Rejected'].includes(body.status)) {
+      product.status = body.status;
+    } else if (user.role === 'seller' && ['Draft', 'Review'].includes(body.status)) {
+      product.status = body.status;
+    }
+    product.lastUpdated = new Date().toLocaleDateString();
+    await product.save();
+    return NextResponse.json({ data: serializeProduct(product) });
+  } catch (error) {
+    console.error('Product update failed:', error);
+    return NextResponse.json({ error: 'Unable to update product.' }, { status: 500 });
+  }
+}
+
+export async function DELETE(request, { params }) {
+  try {
+    await connectToDatabase();
+    const { id } = await params;
+    const user = await getCurrentUser(request);
+    if (!hasRole(user, ['seller', 'admin'])) {
+      return NextResponse.json({ error: 'Seller access required.' }, { status: user ? 403 : 401 });
+    }
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: 'Invalid product ID.' }, { status: 400 });
+    }
+
+    const filter = user.role === 'admin' ? { _id: id } : { _id: id, sellerId: user._id };
+    const product = await Product.findOneAndDelete(filter);
+    if (!product) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
+    return NextResponse.json({ message: 'Product deleted.' });
+  } catch (error) {
+    console.error('Product deletion failed:', error);
+    return NextResponse.json({ error: 'Unable to delete product.' }, { status: 500 });
+  }
+}

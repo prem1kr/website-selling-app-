@@ -1,0 +1,100 @@
+import { NextResponse } from 'next/server';
+import connectToDatabase from '../../../lib/db/mongoose';
+import Product from '../../../lib/db/models/Product';
+import { getCurrentUser, hasRole } from '../../../lib/auth/session';
+import { serializeProduct } from '../../../lib/db/serializers';
+
+function cleanList(value) {
+  return Array.isArray(value) ? value.map((item) => String(item).trim()).filter(Boolean).slice(0, 100) : [];
+}
+
+export async function GET(request) {
+  try {
+    await connectToDatabase();
+    const user = await getCurrentUser(request);
+    const { searchParams } = new URL(request.url);
+    const query = String(searchParams.get('q') || '').trim().slice(0, 100);
+    const category = String(searchParams.get('category') || '').trim();
+    const mine = searchParams.get('mine') === '1';
+
+    let filter = { status: 'Published' };
+    if (mine) {
+      if (!hasRole(user, ['seller', 'admin'])) {
+        return NextResponse.json({ error: 'Seller access required.' }, { status: user ? 403 : 401 });
+      }
+      filter = user.role === 'admin' ? {} : { sellerId: user._id };
+    } else if (user?.role === 'admin' && searchParams.get('all') === '1') {
+      filter = {};
+    }
+
+    if (category && category !== 'All products') {
+      const escapedCategory = category.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter.category = { $regex: escapedCategory, $options: 'i' };
+    }
+    if (query) {
+      const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter.$or = [
+        { title: { $regex: escapedQuery, $options: 'i' } },
+        { category: { $regex: escapedQuery, $options: 'i' } },
+        { description: { $regex: escapedQuery, $options: 'i' } },
+      ];
+    }
+
+    const products = await Product.find(filter).sort({ createdAt: -1 }).limit(200);
+    const data = products.map(serializeProduct);
+    return NextResponse.json({ data, total: data.length });
+  } catch (error) {
+    console.error('Product listing failed:', error);
+    return NextResponse.json({ error: 'Unable to load products.' }, { status: 500 });
+  }
+}
+
+export async function POST(request) {
+  try {
+    await connectToDatabase();
+    const user = await getCurrentUser(request);
+    if (!hasRole(user, ['seller', 'admin'])) {
+      return NextResponse.json({ error: 'Seller access required.' }, { status: user ? 403 : 401 });
+    }
+
+    const body = await request.json();
+    const isDraft = body.status === 'Draft';
+    const title = String(body.title || '').trim() || (isDraft ? 'Untitled product' : '');
+    const category = String(body.category || '').trim() || (isDraft ? 'Uncategorized' : '');
+    const description = String(body.description || '').trim();
+    const price = Number(body.price || 0);
+    if (!title || !category || (!description && !isDraft) || !Number.isFinite(price) || price < 0) {
+      return NextResponse.json({ error: 'Title, category, description, and a valid price are required.' }, { status: 400 });
+    }
+
+    const status = user.role === 'admin' && ['Draft', 'Review', 'Published'].includes(body.status)
+      ? body.status
+      : body.status === 'Draft' ? 'Draft' : 'Review';
+
+    const product = await Product.create({
+      sellerId: user.role === 'seller' ? user._id : null,
+      seller: user.displayName || user.name,
+      title,
+      category,
+      description,
+      price,
+      status,
+      badge: String(body.badge || '').trim().slice(0, 40),
+      version: String(body.version || '1.0.0').trim().slice(0, 40),
+      fileSize: String(body.fileSize || '').trim().slice(0, 40),
+      demoUrl: String(body.demoUrl || '').trim().slice(0, 500),
+      sourceFile: String(body.sourceFile || '').trim().slice(0, 2000),
+      productImage: String(body.productImage || '').trim().slice(0, 2000),
+      demoVideo: String(body.demoVideo || '').trim().slice(0, 2000),
+      tech: cleanList(body.tech),
+      features: cleanList(body.features),
+      includes: cleanList(body.includes),
+      lastUpdated: new Date().toLocaleDateString(),
+    });
+
+    return NextResponse.json({ data: serializeProduct(product) }, { status: 201 });
+  } catch (error) {
+    console.error('Product creation failed:', error);
+    return NextResponse.json({ error: 'Unable to create product.' }, { status: 500 });
+  }
+}

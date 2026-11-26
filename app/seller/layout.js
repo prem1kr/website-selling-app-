@@ -1,0 +1,34 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import RouteGuard from '../../components/RouteGuard';
+
+export default function SellerLayout({ children }) {
+  const pathname = usePathname();
+  const links = [
+    { href:'/seller', label:'⌂ Overview' },
+    { href:'/seller/add-product', label:'＋ Add product' },
+    { href:'/seller/products', label:'▦ All products' },
+    { href:'/seller/orders', label:'▣ User purchases' },
+    { href:'/seller/payouts', label:'◉ Payouts' },
+    { href:'/seller/profile', label:'♙ Profile' }
+  ];
+
+  return (
+    <RouteGuard requiredRole="seller">
+      <main className="dashboard-page">
+        <aside className="sidebar">
+          <Link className="logo" href="/"><span>V</span> VENDO</Link>
+          <nav>
+            {links.map(link => (
+              <Link className={pathname===link.href?'active':''} href={link.href} key={link.href}>{link.label}</Link>
+            ))}
+          </nav>
+          <Link className="seller-profile" href="/seller/profile"><div className="avatar">AK</div><div><strong>Seller account</strong><span>Seller account</span></div></Link>
+        </aside>
+        {children}
+      </main>
+    </RouteGuard>
+  );
+}

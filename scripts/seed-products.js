@@ -1,0 +1,24 @@
+import mongoose from 'mongoose';
+import connectToDatabase from '../lib/db/mongoose.js';
+import Product from '../lib/db/models/Product.js';
+import { products } from '../lib/store.js';
+
+try {
+  await connectToDatabase();
+  const existingCount = await Product.countDocuments();
+  if (existingCount > 0) {
+    console.log(`Seed skipped: ${existingCount} products already exist.`);
+  } else {
+    const seedProducts = products.map(({ id, ...product }) => ({
+      ...product,
+      sellerId: null,
+    }));
+    await Product.insertMany(seedProducts);
+    console.log(`Seeded ${seedProducts.length} sample products.`);
+  }
+} catch (error) {
+  console.error('Product seed failed:', error);
+  process.exitCode = 1;
+} finally {
+  await mongoose.disconnect();
+}
