@@ -35,3 +35,9 @@ Never commit `.env.local`, share database credentials, or expose Stripe secret k
 npm run build
 npm start
 ```
+
+## Deploying on Render
+
+The `render.yaml` Blueprint creates a Node web service using `npm ci` and `npm run build`. In Render, create a new Blueprint from this GitHub repository and enter the requested values for `MONGODB_URI`, Stripe, and Cloudinary. Do not put secret values in `render.yaml` or GitHub.
+
+Before deploying, allow the Render service's outbound IP addresses in the MongoDB Atlas Network Access list. After Render provides the service URL, add `https://<your-service>.onrender.com/api/stripe/webhook` as a Stripe webhook endpoint for `checkout.session.completed` and `checkout.session.expired`, then set the endpoint's signing secret as `STRIPE_WEBHOOK_SECRET` in Render and redeploy.
