@@ -3,6 +3,7 @@
 import { Provider } from 'react-redux';
 import { useRef } from 'react';
 import { makeStore } from '../lib/redux/store';
+import ThemeProvider from '../components/ThemeProvider';
 
 export default function Providers({ children }) {
   const storeRef = useRef(null);
@@ -10,5 +11,5 @@ export default function Providers({ children }) {
     storeRef.current = makeStore();
   }
 
-  return <Provider store={storeRef.current}>{children}</Provider>;
+  return <Provider store={storeRef.current}><ThemeProvider>{children}</ThemeProvider></Provider>;
 }

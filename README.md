@@ -10,6 +10,10 @@ npm run dev
 
 Open http://localhost:3000.
 
+## Site themes
+
+Use the floating **Theme** control on any page to switch between day and night modes and customize the background, surface, text, and accent colors. Signed-in users' preferences are saved to their account and follow them across devices; visitors who are signed out keep preferences in the current browser.
+
 ## Cloudinary uploads
 
 Cloudinary is used only by the seller and admin upload controls for package ZIPs, preview images, and demo videos. The rest of the product form uses regular inputs. Uploaded URLs are saved with the product; a paid buyer can access the package URL in their downloads. Uploads use the unsigned preset configured in `.env.local`; the matching variable names are in `.env.example`. The preset must be configured as unsigned in Cloudinary; restart the development server after changing environment values.
