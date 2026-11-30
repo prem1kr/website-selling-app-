@@ -29,18 +29,22 @@ export async function GET(request) {
     const orders = await Order.find(filter).populate('buyerId', 'name email').sort({ createdAt: -1 }).limit(200).lean();
     const products = await Product.find({ _id: { $in: orders.map((order) => order.productId) } }).select('sourceFile productImage version fileSize').lean();
     const productById = new Map(products.map((product) => [String(product._id), product]));
-    const data = orders.map((order) => ({
-      id: String(order._id),
-      productId: String(order.productId),
-      product: order.productTitle,
-      amount: order.amount,
-      currency: order.currency,
-      status: order.status,
-      createdAt: order.createdAt,
-      buyer: order.buyerId?.name || '',
-      buyerEmail: order.buyerId?.email || '',
-      ...(downloads ? { download: productById.get(String(order.productId)) || null } : {}),
-    }));
+    const data = orders.map((order) => {
+      const product = productById.get(String(order.productId));
+      return {
+        id: String(order._id),
+        productId: String(order.productId),
+        product: order.productTitle,
+        productImage: product?.productImage || '',
+        amount: order.amount,
+        currency: order.currency,
+        status: order.status,
+        createdAt: order.createdAt,
+        buyer: order.buyerId?.name || '',
+        buyerEmail: order.buyerId?.email || '',
+        ...(downloads ? { download: product || null } : {}),
+      };
+    });
     return NextResponse.json({ data });
   } catch (error) {
     console.error('Order listing failed:', error);

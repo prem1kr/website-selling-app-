@@ -26,7 +26,7 @@ export default function BuyerPurchases() {
       <section className="panel management-table">
         <FilterToolbar placeholder="Search purchases..." rowSelector=".buyer-purchase-row" searchLabel="Search purchases" options={["Paid","Pending","Failed"]} optionLabel="All purchases" />
         <div className="buyer-purchase-head"><span>Product</span><span>Seller</span><span>Order date</span><span>Amount</span><span>Status</span><span>Order</span></div>
-        {orders.map((order,i)=><div className="buyer-purchase-row" key={order.id}><span className="product-name"><i className={`table-thumb preview-${(i%3)+1}`} /><b>{order.product}<small>#{order.id.slice(-8).toUpperCase()}</small></b></span><span>Marketplace seller</span><span>{new Date(order.createdAt).toLocaleDateString()}</span><strong>${order.amount.toFixed(2)}</strong><span className={order.status==='paid'?'status':order.status==='failed'?'status suspended':'status review'}>{order.status}</span><span>Stripe</span></div>)}
+        {orders.map((order,i)=><div className="buyer-purchase-row" key={order.id}><span className="product-name"><span className={`table-thumb buyer-purchase-thumb preview-${(i%3)+1}`}>{order.productImage&&<img src={order.productImage} alt={`${order.product} preview`} />}</span><b>{order.product}<small>#{order.id.slice(-8).toUpperCase()}</small></b></span><span>Marketplace seller</span><span>{new Date(order.createdAt).toLocaleDateString()}</span><strong>${order.amount.toFixed(2)}</strong><span className={order.status==='paid'?'status':order.status==='failed'?'status suspended':'status review'}>{order.status}</span><span>Stripe</span></div>)}
         {!error&&orders.length===0&&<p className="empty-state">No purchases yet.</p>}
       </section>
     </section>

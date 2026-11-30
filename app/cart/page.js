@@ -36,7 +36,7 @@ export default function Cart() {
           {!loading && error && <p className="auth-error" role="alert">{error}</p>}
           {!loading && !error && !product && <div className="empty-state"><p>Your cart is empty.</p><Link href="/marketplace">Browse the marketplace</Link></div>}
           {product && <article className="cart-item">
-            <div className="cart-preview preview-1"><span>{product.category}</span></div>
+            <div className="cart-preview preview-1">{product.productImage&&<img src={product.productImage} alt={`${product.title} preview`} />}<span>{product.category}</span></div>
             <div className="cart-product"><p>{product.category} · {product.seller || 'Vendo seller'}</p><h2>{product.title}</h2><small>Digital product · Lifetime updates</small></div>
             <strong>${Number(product.price).toFixed(2)}</strong>
           </article>}

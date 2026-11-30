@@ -33,7 +33,7 @@ export default function ProductDetail() {
 
       <section className="detail-layout">
         <div className="detail-gallery">
-          <div className={`detail-main preview-${product.id}`}><span className="preview-badge">{product.badge}</span><div className="detail-window"><i/><i/><i/><i/></div></div>
+          <div className={`detail-main preview-${product.id}`}>{product.productImage&&<img className="detail-product-image" src={product.productImage} alt={`${product.title} preview`} />}<span className="preview-badge">{product.badge}</span>{!product.productImage&&<div className="detail-window"><i/><i/><i/><i/></div>}</div>
           <div className="detail-thumbs"><button className="active preview-1"><span>Preview</span></button><button className="preview-2"><span>Dashboard</span></button><button className="preview-3"><span>Features</span></button></div>
           {product.demoUrl && <a className="demo-button" href={product.demoUrl} target="_blank" rel="noreferrer">▶ Open live product demo</a>}
         </div>
