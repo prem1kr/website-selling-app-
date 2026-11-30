@@ -1,47 +1,289 @@
-# Nova Studio
+# Vendo Marketplace
 
-A modern Next.js starter project using JavaScript and custom CSS.
+Vendo is a digital-goods marketplace built with Next.js. Buyers can discover and purchase products, sellers can submit and manage listings, and administrators can review marketplace activity.
 
-## Development
+## Contents
+
+- [Features](#features)
+- [Technology](#technology)
+- [Getting started](#getting-started)
+- [Environment variables](#environment-variables)
+- [Database and sample products](#database-and-sample-products)
+- [Payments and uploads](#payments-and-uploads)
+- [Application routes](#application-routes)
+- [Project structure](#project-structure)
+- [Deployment](#deployment)
+- [Important limitations](#important-limitations)
+
+## Features
+
+### Buyers
+
+- Browse the marketplace and view product details, images, and demo media.
+- Save favorites, add products to the cart, and purchase through Stripe Checkout.
+- View purchases, access downloads, and submit reviews for paid purchases.
+- Customize the site appearance with day/night modes and a user-defined color palette.
+
+### Sellers
+
+- Submit products with a source package, product image, and optional demo video.
+- Manage listings, orders, sales performance, and reviews.
+- Reply to product reviews and flag reviews for administrator attention.
+- View sales-based payout summaries.
+
+### Administrators
+
+- Review and manage product submissions, marketplace users, sellers, and reviews.
+- View marketplace order and payout summaries.
+
+### Shared platform
+
+- Role-restricted buyer, seller, and administrator areas.
+- MongoDB-backed users, products, sessions, orders, favorites, reviews, and theme preferences.
+- Password hashing and revocable HTTP-only session cookies.
+- Guest theme preferences stored in the browser; signed-in preferences saved to the user's account.
+
+## Technology
+
+- Next.js App Router, React, and JavaScript
+- Custom CSS
+- MongoDB with Mongoose
+- Stripe Checkout and webhooks
+- Cloudinary uploads for product packages and media
+- Redux Toolkit for shared client-side state
+
+## Getting started
+
+### Requirements
+
+- Node.js 22 (the Render Blueprint is configured for Node 22)
+- npm
+- A MongoDB database
+- A Cloudinary account to enable product uploads
+- A Stripe account to enable checkout
+
+### Install and configure
+
+1. Install dependencies:
+
+   ```bash
+   npm ci
+   ```
+
+2. Create `.env.local` in the project root using `.env.example` as a template. If `.env.local` already exists, edit it and preserve any settings you need.
+3. Replace the template values with your own MongoDB, Stripe, and Cloudinary configuration. See [Environment variables](#environment-variables).
+4. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+5. Open [http://localhost:3000](http://localhost:3000).
+
+Restart the development server after changing environment variables.
+
+## Environment variables
+
+| Variable | Required for | Description |
+| --- | --- | --- |
+| `MONGODB_URI` | Accounts and marketplace data | MongoDB connection string. |
+| `STRIPE_SECRET_KEY` | Checkout | Stripe secret API key. Use a test-mode key for local development. |
+| `STRIPE_WEBHOOK_SECRET` | Payment confirmation | Signing secret for the Stripe webhook endpoint. |
+| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Product uploads | Cloudinary cloud name. This value is used in the browser. |
+| `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Product uploads | Cloudinary unsigned upload preset. Configure the preset's allowed formats and limits in Cloudinary. |
+
+Use the placeholders in `.env.example` only as a template. Do not commit `.env.local`, database credentials, Stripe secrets, or other private credentials. Variables prefixed with `NEXT_PUBLIC_` are exposed to the browser and must not contain secrets.
+
+## Database and sample products
+
+Set `MONGODB_URI` to a database you control. For MongoDB Atlas, create a database user with only the permissions the app needs and restrict Network Access to the development or deployment environment where possible. URL-encode special characters in the connection-string username or password.
+
+To insert the bundled sample catalog:
 
 ```bash
-npm run dev
+npm run db:seed
 ```
 
-Open http://localhost:3000.
+The seed script inserts sample products only when the products collection is empty; it skips seeding if products already exist. Run it after configuring `MONGODB_URI`.
 
-## Site themes
+Registration creates buyer or seller accounts only. To enable the administrator area, bootstrap an admin account through trusted database access by changing an existing user's `role` to `admin`. There are no default administrator credentials.
 
-Use the floating **Theme** control on any page to switch between day and night modes and customize the background, surface, text, and accent colors. Signed-in users' preferences are saved to their account and follow them across devices; visitors who are signed out keep preferences in the current browser.
+## Payments and uploads
 
-## Cloudinary uploads
+### Stripe
 
-Cloudinary is used only by the seller and admin upload controls for package ZIPs, preview images, and demo videos. The rest of the product form uses regular inputs. Uploaded URLs are saved with the product; a paid buyer can access the package URL in their downloads. Uploads use the unsigned preset configured in `.env.local`; the matching variable names are in `.env.example`. The preset must be configured as unsigned in Cloudinary; restart the development server after changing environment values.
+Checkout creates a Stripe Checkout session for a buyer. The app updates the order after receiving a verified `checkout.session.completed` webhook; expired sessions are marked failed.
 
-Uploaded assets use public Cloudinary URLs, so source ZIPs are accessible to anyone who obtains the URL. Product and account data are persisted in MongoDB; Redux is used for client-side shared state where needed.
+For local development:
 
-## MongoDB and Stripe backend
+1. Set `STRIPE_SECRET_KEY` to a Stripe test-mode secret key.
+2. Start the app with `npm run dev`.
+3. In another terminal, run the Stripe CLI:
 
-The backend uses MongoDB Atlas with Mongoose for accounts, sessions, products, favorites, and orders. Authentication uses bcrypt password hashes and revocable HTTP-only session cookies. Buyers can create Stripe Checkout sessions; a verified Stripe webhook marks orders as paid.
+   ```bash
+   stripe listen --forward-to localhost:3000/api/stripe/webhook
+   ```
 
-Private routes are role-restricted: `/buyer/*` is for buyers, `/seller/*` is for sellers, `/admin/*` is for admins, and checkout/order pages require a buyer session. Unauthorized visitors are redirected to sign-in, and API routes enforce permissions independently. The public storefront and product catalog remain browsable without an account.
+4. Copy the webhook signing secret printed by the CLI into `STRIPE_WEBHOOK_SECRET`, then restart the app.
 
-1. In Atlas, rotate the database password shown in your screenshot, create a database user with only the permissions this app needs, and allow your development IP under Network Access.
-2. Next.js does not load `.env.example`; it is a template. Add `MONGODB_URI` to the existing `.env.local` alongside its Cloudinary entries, using the **new** database user/password. The template uses this cluster's standard, non-SRV URI to avoid Node.js SRV DNS lookup failures. URL-encode special characters in the password.
-3. Add a Stripe test secret as `STRIPE_SECRET_KEY`. Run `stripe listen --forward-to localhost:3000/api/stripe/webhook` and set the printed signing secret as `STRIPE_WEBHOOK_SECRET`.
-4. Restart Next.js, then run `npm run db:seed` once to seed the sample catalog. Newly registered accounts are buyers or sellers; create the first admin by signing up and promoting that account's `role` to `admin` in Atlas Data Explorer.
+### Cloudinary
 
-Never commit `.env.local`, share database credentials, or expose Stripe secret keys in browser code. Stripe seller payouts/Connect onboarding are not implemented yet.
+Configure an unsigned upload preset and set the two Cloudinary environment variables listed above. The seller and administrator product forms use Cloudinary for source ZIPs, images, and demo videos. The current upload control accepts files up to 500 MB.
 
-## Production
+**Important:** uploaded assets use Cloudinary URLs, and product records can expose those URLs. The buyer download route checks for a paid purchase, but it does not make the underlying Cloudinary asset private. Treat source packages as publicly retrievable by anyone who obtains the URL. Do not use this setup for confidential or access-controlled files without implementing private or signed asset delivery.
+
+## Application routes
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Storefront |
+| `/marketplace` | Product catalog |
+| `/product/[id]` | Product details and reviews |
+| `/signin`, `/signup` | Account access |
+| `/buyer/*` | Buyer dashboard, marketplace, favorites, purchases, downloads, and profile |
+| `/seller/*` | Seller dashboard, products, orders, payouts, reviews, and profile |
+| `/admin/*` | Administrator dashboard and management tools |
+| `/cart`, `/checkout` | Shopping cart and checkout |
+
+The buyer, seller, and administrator areas enforce role-based access in both page layouts and API routes. The storefront and published product catalog are available without signing in.
+
+## Project structure
+
+```text
+vendo-marketplace/
+├── app/
+│   ├── admin/
+│   │   ├── payouts/
+│   │   ├── products/
+│   │   ├── reviews/
+│   │   ├── sellers/
+│   │   ├── settings/
+│   │   ├── users/
+│   │   ├── layout.js
+│   │   ├── page.js
+│   │   └── admin.css
+│   ├── api/
+│   │   ├── admin/
+│   │   ├── auth/
+│   │   ├── checkout/
+│   │   ├── favorites/
+│   │   ├── orders/
+│   │   ├── products/
+│   │   ├── reviews/
+│   │   ├── seller/
+│   │   ├── stripe/
+│   │   └── users/
+│   ├── buyer/
+│   │   ├── downloads/
+│   │   ├── favorites/
+│   │   ├── marketplace/
+│   │   ├── profile/
+│   │   ├── purchases/
+│   │   ├── layout.js
+│   │   └── page.js
+│   ├── cart/
+│   ├── checkout/
+│   ├── marketplace/
+│   ├── order/
+│   │   ├── confirmed/
+│   │   ├── failed/
+│   │   ├── pending/
+│   │   └── layout.js
+│   ├── product/[id]/
+│   ├── seller/
+│   │   ├── add-product/
+│   │   ├── orders/
+│   │   ├── payouts/
+│   │   ├── products/
+│   │   ├── profile/
+│   │   ├── reviews/
+│   │   ├── layout.js
+│   │   └── page.js
+│   ├── signin/
+│   ├── signup/
+│   ├── globals.css
+│   ├── layout.js
+│   ├── page.js
+│   └── providers.js
+├── components/
+│   ├── CloudinaryUpload.js
+│   ├── FilterToolbar.js
+│   ├── RouteGuard.js
+│   └── ThemeProvider.js
+├── lib/
+│   ├── auth/
+│   │   └── session.js
+│   ├── db/
+│   │   ├── models/
+│   │   ├── mongoose.js
+│   │   ├── review-stats.js
+│   │   └── serializers.js
+│   ├── features/products/
+│   │   └── productsSlice.js
+│   ├── redux/
+│   │   └── store.js
+│   ├── store.js
+│   └── stripe.js
+├── scripts/
+│   └── seed-products.js
+├── .github/
+│   └── copilot-instructions.md
+├── .vscode/
+│   └── tasks.json
+├── .env.example
+├── AGENTS.md
+├── package.json
+├── package-lock.json
+├── README.md
+└── render.yaml
+```
+
+## Deployment
+
+The included `render.yaml` configures a Node web service using Node.js 22, `npm ci`, `npm run build`, and `npm start`.
+
+For Render or another host:
+
+1. Configure all required environment variables in the host's secret/environment settings. Do not add secret values to `render.yaml` or source control.
+2. Ensure the MongoDB deployment permits connections from the application host, using the narrowest practical network allowlist.
+3. Deploy the application and note its public URL.
+4. In Stripe, register `<your-app-url>/api/stripe/webhook` as a webhook endpoint for `checkout.session.completed` and `checkout.session.expired`.
+5. Set the webhook endpoint's signing secret as `STRIPE_WEBHOOK_SECRET` in the host, then redeploy or restart the service.
+
+Build and run locally in production mode with:
 
 ```bash
 npm run build
 npm start
 ```
 
-## Deploying on Render
+## Screenshoots
 
-The `render.yaml` Blueprint creates a Node web service using `npm ci` and `npm run build`. In Render, create a new Blueprint from this GitHub repository and enter the requested values for `MONGODB_URI`, Stripe, and Cloudinary. Do not put secret values in `render.yaml` or GitHub.
+`Buyers`
+![alt text](<Screenshot 2026-11-30 092015.png>)
+![alt text](<Screenshot 2026-11-30 092030.png>)
+![alt text](<Screenshot 2026-11-30 092056.png>)
+![alt text](<Screenshot 2026-11-30 092136.png>) 
+![alt text](<Screenshot 2026-11-30 092145.png>)
+![alt text](<Screenshot 2026-11-30 092156.png>) 
+![alt text](<Screenshot 2026-11-30 092203.png>)
+![alt text](<Screenshot 2026-11-30 092209.png>) 
+![alt text](<Screenshot 2026-11-30 092217.png>)
 
-Before deploying, allow the Render service's outbound IP addresses in the MongoDB Atlas Network Access list. After Render provides the service URL, add `https://<your-service>.onrender.com/api/stripe/webhook` as a Stripe webhook endpoint for `checkout.session.completed` and `checkout.session.expired`, then set the endpoint's signing secret as `STRIPE_WEBHOOK_SECRET` in Render and redeploy.
+`Sellers`
+![alt text](<Screenshot 2026-11-30 093026.png>) 
+![alt text](<Screenshot 2026-11-30 093035.png>)
+ ![alt text](<Screenshot 2026-11-30 093048.png>)
+![alt text](<Screenshot 2026-11-30 093056.png>)
+![alt text](<Screenshot 2026-11-30 093104.png>)
+![alt text](<Screenshot 2026-11-30 093112.png>)
+![alt text](<Screenshot 2026-11-30 092217-1.png>)
+
+`Admin`
+ ![alt text](<Screenshot 2026-11-30 093309.png>)
+![alt text](<Screenshot 2026-11-30 093318.png>)
+![alt text](<Screenshot 2026-11-30 093326.png>) 
+![alt text](<Screenshot 2026-11-30 093334.png>) 
+![alt text](<Screenshot 2026-11-30 093342.png>)
+![alt text](<Screenshot 2026-11-30 093350.png>)
+![alt text](<Screenshot 2026-11-30 093358.png>)

@@ -10,6 +10,7 @@ export default function SignUp() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -64,7 +65,7 @@ export default function SignUp() {
           <form className="auth-form" onSubmit={submit}>
             <label>Full name<input value={name} onChange={e=>setName(e.target.value)} placeholder="Sarah Miller" /></label>
             <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" /></label>
-            <label>Password<div className="password-field"><input type="password" minLength="8" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimum 8 characters" /></div></label>
+            <label>Password<div className="password-field"><input id="signup-password" type={showPassword ? 'text' : 'password'} minLength="8" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimum 8 characters" /><button type="button" aria-controls="signup-password" aria-pressed={showPassword} aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={()=>setShowPassword(value=>!value)}>{showPassword ? 'Hide' : 'Show'}</button></div></label>
             <label className="terms-check"><input type="checkbox" required/> I agree to the Terms of Service and Privacy Policy</label>
             {error && <p className="auth-error">{error}</p>}
             <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? 'Creating account…' : `Create ${role} account`}</button>

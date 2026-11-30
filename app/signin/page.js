@@ -9,6 +9,7 @@ export default function SignIn() {
   const [role, setRole] = useState('buyer');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -58,7 +59,7 @@ export default function SignIn() {
 
           <form className="auth-form" onSubmit={submit}>
             <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" /></label>
-            <label>Password<div className="password-field"><input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password" /><button type="button">Show</button></div></label>
+            <label>Password<div className="password-field"><input id="signin-password" type={showPassword ? 'text' : 'password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password" /><button type="button" aria-controls="signin-password" aria-pressed={showPassword} aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={()=>setShowPassword(value=>!value)}>{showPassword ? 'Hide' : 'Show'}</button></div></label>
             <div className="auth-options"><label><input type="checkbox" /> Remember me</label><button type="button">Forgot password?</button></div>
             {error && <p className="auth-error">{error}</p>}
             <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? 'Signing in…' : `Sign in as ${role}`}</button>
