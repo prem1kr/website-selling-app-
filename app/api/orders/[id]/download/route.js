@@ -11,6 +11,16 @@ function isAllowedCloudinaryUrl(url) {
   return url.protocol === 'https:' && url.hostname === 'res.cloudinary.com';
 }
 
+async function isCloudinaryFileAvailable(url) {
+  try {
+    const response = await fetch(url, { method: 'HEAD', redirect: 'follow' });
+    return response.ok;
+  } catch (error) {
+    console.error('Unable to verify the Cloudinary package:', error);
+    return false;
+  }
+}
+
 export async function GET(request, { params }) {
   try {
     await connectToDatabase();
@@ -39,6 +49,13 @@ export async function GET(request, { params }) {
     const sourceUrl = new URL(product.sourceFile);
     if (!isAllowedCloudinaryUrl(sourceUrl)) {
       return NextResponse.json({ error: 'The product package URL is invalid.' }, { status: 502 });
+    }
+
+    if (!(await isCloudinaryFileAvailable(sourceUrl))) {
+      return NextResponse.json(
+        { error: 'The ZIP package is missing or unavailable in Cloudinary. Re-upload the source file.' },
+        { status: 502 },
+      );
     }
 
     return NextResponse.redirect(sourceUrl, {
