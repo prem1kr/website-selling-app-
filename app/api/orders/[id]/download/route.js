@@ -11,6 +11,19 @@ function isAllowedCloudinaryUrl(url) {
   return url.protocol === 'https:' && url.hostname === 'res.cloudinary.com';
 }
 
+function getAttachmentUrl(sourceUrl) {
+  const attachmentUrl = new URL(sourceUrl);
+  const uploadPath = '/raw/upload/';
+  const uploadPathIndex = attachmentUrl.pathname.indexOf(uploadPath);
+  if (uploadPathIndex === -1) return attachmentUrl;
+
+  const insertionPoint = uploadPathIndex + uploadPath.length;
+  if (!attachmentUrl.pathname.slice(insertionPoint).startsWith('fl_attachment/')) {
+    attachmentUrl.pathname = `${attachmentUrl.pathname.slice(0, insertionPoint)}fl_attachment/${attachmentUrl.pathname.slice(insertionPoint)}`;
+  }
+  return attachmentUrl;
+}
+
 async function fetchCloudinaryFile(url) {
   let currentUrl = url;
 
@@ -62,7 +75,8 @@ export async function GET(request, { params }) {
 
     const fileResponse = await fetchCloudinaryFile(sourceUrl);
     if (!fileResponse.ok || !fileResponse.body) {
-      return NextResponse.json({ error: 'Unable to retrieve the product package from storage.' }, { status: 502 });
+      console.error(`Cloudinary download returned status ${fileResponse.status}; redirecting buyer to the attachment URL.`);
+      return NextResponse.redirect(getAttachmentUrl(sourceUrl));
     }
 
     let filename = decodeURIComponent(sourceUrl.pathname.split('/').pop() || 'product-download');
