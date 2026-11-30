@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import RouteGuard from '../../components/RouteGuard';
+import LogoutButton from '../../components/LogoutButton';
 
 export default function SellerLayout({ children }) {
   const pathname = usePathname();
@@ -27,6 +28,7 @@ export default function SellerLayout({ children }) {
             ))}
           </nav>
           <Link className="seller-profile" href="/seller/profile"><div className="avatar">AK</div><div><strong>Seller account</strong><span>Seller account</span></div></Link>
+          <LogoutButton />
         </aside>
         {children}
       </main>

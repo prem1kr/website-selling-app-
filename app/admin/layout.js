@@ -4,6 +4,7 @@ import './admin.css';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import RouteGuard from '../../components/RouteGuard';
+import LogoutButton from '../../components/LogoutButton';
 
 export default function AdminLayout({ children }) {
   const pathname = usePathname();
@@ -26,6 +27,7 @@ export default function AdminLayout({ children }) {
             {links.map(link => <Link className={pathname===link.href?'active':''} href={link.href} key={link.href}>{link.label}</Link>)}
           </nav>
           <div className="seller-profile"><div className="avatar admin-avatar">VD</div><div><strong>Main administrator</strong><span>Administrator account</span></div></div>
+          <LogoutButton />
         </aside>
         {children}
       </main>

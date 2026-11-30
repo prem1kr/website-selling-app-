@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import RouteGuard from '../../components/RouteGuard';
+import LogoutButton from '../../components/LogoutButton';
 
 export default function BuyerLayout({ children }) {
   const pathname = usePathname();
@@ -22,6 +23,7 @@ export default function BuyerLayout({ children }) {
           <Link className="logo" href="/"><span>V</span> VENDO</Link>
           <nav>{links.map(link=><Link className={pathname===link.href?'active':''} href={link.href} key={link.href}>{link.label}</Link>)}</nav>
           <Link className="seller-profile" href="/buyer/profile"><div className="avatar buyer-avatar">SM</div><div><strong>Buyer account</strong><span>Buyer account</span></div></Link>
+          <LogoutButton />
         </aside>
         {children}
       </main>
