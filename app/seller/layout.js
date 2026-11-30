@@ -11,6 +11,7 @@ export default function SellerLayout({ children }) {
     { href:'/seller/add-product', label:'＋ Add product' },
     { href:'/seller/products', label:'▦ All products' },
     { href:'/seller/orders', label:'▣ User purchases' },
+    { href:'/seller/reviews', label:'★ Reviews' },
     { href:'/seller/payouts', label:'◉ Payouts' },
     { href:'/seller/profile', label:'♙ Profile' }
   ];

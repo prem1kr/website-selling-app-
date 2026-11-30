@@ -12,6 +12,7 @@ export default function AdminLayout({ children }) {
     { href:'/admin/users', label:'♙ Users' },
     { href:'/admin/sellers', label:'◆ Sellers' },
     { href:'/admin/products', label:'▦ Products' },
+    { href:'/admin/reviews', label:'★ Reviews' },
     { href:'/admin/payouts', label:'◉ Payouts' },
     { href:'/admin/settings', label:'⚙ Settings' }
   ];
