@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export default function FilterToolbar({
   placeholder = 'Search...',
@@ -8,12 +8,19 @@ export default function FilterToolbar({
   rowSelector,
   searchLabel = 'Search',
   options = [],
-  optionLabel = 'All'
+  optionLabel = 'All',
+  query: controlledQuery,
+  filter: controlledFilter,
+  onQueryChange,
+  onFilterChange,
+  refreshKey,
 }) {
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState(optionLabel);
+  const [localQuery, setLocalQuery] = useState('');
+  const [localFilter, setLocalFilter] = useState(optionLabel);
+  const query = controlledQuery === undefined ? localQuery : controlledQuery;
+  const filter = controlledFilter === undefined ? localFilter : controlledFilter;
 
-  function apply(queryValue = query, filterValue = filter) {
+  const apply = useCallback((queryValue = query, filterValue = filter) => {
     const rows = document.querySelectorAll(rowSelector);
     const normalizedQuery = queryValue.trim().toLowerCase();
 
@@ -27,17 +34,23 @@ export default function FilterToolbar({
       const target = document.querySelector(targetSelector);
       if (target) target.dataset.filtered = 'true';
     }
-  }
+  }, [filter, optionLabel, query, rowSelector, targetSelector]);
+
+  useEffect(() => {
+    apply(query, filter);
+  }, [apply, filter, query, refreshKey]);
 
   function changeQuery(event) {
     const value = event.target.value;
-    setQuery(value);
+    if (onQueryChange) onQueryChange(value);
+    else setLocalQuery(value);
     apply(value, filter);
   }
 
   function changeFilter(event) {
     const value = event.target.value;
-    setFilter(value);
+    if (onFilterChange) onFilterChange(value);
+    else setLocalFilter(value);
     apply(query, value);
   }
 

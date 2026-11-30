@@ -1,28 +1,28 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import FilterToolbar from '../../../components/FilterToolbar';
+import { fetchBuyerDownloads, setListFilterField } from '../../../lib/features/buyer/buyerSlice';
 
 export default function BuyerDownloads() {
-  const [orders,setOrders]=useState([]);
-  const [error,setError]=useState('');
+  const dispatch = useDispatch();
+  const { downloads: orders, downloadsStatus, downloadsError, listFilters } = useSelector((state) => state.buyer);
+  const filter = listFilters.downloads;
 
-  useEffect(()=>{
-    fetch('/api/orders?downloads=1').then(async response=>{
-      const result=await response.json();
-      if(!response.ok)throw new Error(result.error||'Unable to load downloads.');
-      setOrders(result.data);
-    }).catch(loadError=>setError(loadError.message||'Unable to load downloads.'));
-  },[]);
+  useEffect(() => {
+    dispatch(fetchBuyerDownloads());
+  }, [dispatch]);
 
   return (
     <section className="dashboard-main">
       <header className="dashboard-header"><div><p>YOUR FILES</p><h1>Downloads</h1></div></header>
-      <FilterToolbar placeholder="Search downloads..." rowSelector=".download-card" searchLabel="Search downloads" options={["Dashboard","E-commerce","UI Kit","Portfolio"]} optionLabel="All files" />
-      {error&&<p className="empty-state" role="alert">{error}</p>}
+      <FilterToolbar placeholder="Search downloads..." rowSelector=".download-card" searchLabel="Search downloads" options={["Dashboard","E-commerce","UI Kit","Portfolio"]} optionLabel="All files" query={filter.query} filter={filter.filter} refreshKey={`${downloadsStatus}:${orders.length}`} onQueryChange={(value) => dispatch(setListFilterField({ list: 'downloads', field: 'query', value }))} onFilterChange={(value) => dispatch(setListFilterField({ list: 'downloads', field: 'filter', value }))} />
+      {downloadsError&&<p className="empty-state" role="alert">{downloadsError}</p>}
       <section className="download-grid">
         {orders.map((order,i)=><article className="panel download-card" key={order.id}><div className={`download-preview preview-${i+1}`}>{order.download?.productImage&&<img src={order.download.productImage} alt={`${order.product} preview`} />}<span className="preview-badge">Purchased</span></div><div className="download-info"><p>Product package</p><h2>{order.product}</h2><div><span>ZIP · {order.download?.fileSize||'File'}</span><strong>Paid</strong></div>{order.download?.sourceFile?<a className="primary-action" href={`/api/orders/${order.id}/download`} download>↓ Download source</a>:<button className="primary-action" disabled>Package unavailable</button>}</div></article>)}
-        {!error&&orders.length===0&&<p className="empty-state">No completed purchases to download yet.</p>}
+        {downloadsStatus==='loading'&&<p className="empty-state">Loading downloads…</p>}
+        {!downloadsError&&downloadsStatus==='succeeded'&&orders.length===0&&<p className="empty-state">No completed purchases to download yet.</p>}
       </section>
       <section className="panel download-notice"><span>i</span><div><strong>Need help opening a file?</strong><p>Download the complete ZIP package and follow the included setup instructions.</p></div></section>
     </section>
