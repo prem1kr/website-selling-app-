@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 const ROLE_HOME = {
@@ -10,7 +10,6 @@ const ROLE_HOME = {
 };
 
 export default function RouteGuard({ requiredRole, children }) {
-  const pathname = usePathname();
   const router = useRouter();
   const [state, setState] = useState({ status: 'checking', error: '' });
   const [retry, setRetry] = useState(0);
@@ -44,7 +43,7 @@ export default function RouteGuard({ requiredRole, children }) {
     return () => {
       active = false;
     };
-  }, [pathname, requiredRole, retry, router]);
+  }, [requiredRole, retry, router]);
 
   if (state.status === 'allowed') return children;
   if (state.status === 'error') {
