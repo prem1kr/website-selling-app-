@@ -6,28 +6,34 @@ const MAX_FILE_SIZE = 500 * 1024 * 1024;
 const CHUNK_UPLOAD_THRESHOLD = 100 * 1024 * 1024;
 const CHUNK_SIZE = 20 * 1024 * 1024;
 
-export default function CloudinaryUpload({ accept, className, icon, title, hint, onUpload, onUploadingChange, showPreview = false }) {
+export default function CloudinaryUpload({ accept, className, icon, title, hint, onUpload, onUploadError, onUploadingChange, showPreview = false }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [uploadedFile, setUploadedFile] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
 
   async function handleChange(event) {
-    const file = event.target.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
 
     setError('');
+    setUploadedFile('');
     if (file.size > MAX_FILE_SIZE) {
-      setError('Files must be 500 MB or smaller.');
-      event.target.value = '';
+      const message = 'Files must be 500 MB or smaller.';
+      setError(message);
+      onUploadError?.(message);
+      input.value = '';
       return;
     }
 
     const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
     const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
     if (!cloudName || !uploadPreset) {
-      setError('Cloudinary is not configured. Set its cloud name and unsigned upload preset, then restart the app.');
-      event.target.value = '';
+      const message = 'Cloudinary is not configured. Set its cloud name and unsigned upload preset, then restart the app.';
+      setError(message);
+      onUploadError?.(message);
+      input.value = '';
       return;
     }
 
@@ -61,7 +67,7 @@ export default function CloudinaryUpload({ accept, className, icon, title, hint,
             body: chunkBody,
           });
           const chunkResult = await response.json();
-          if (!response.ok) {
+          if (!response.ok || chunkResult.error) {
             throw new Error(chunkResult.error?.message || 'Cloudinary upload failed.');
           }
           result = chunkResult;
@@ -69,7 +75,7 @@ export default function CloudinaryUpload({ accept, className, icon, title, hint,
       } else {
         const response = await fetch(uploadUrl, { method: 'POST', body });
         result = await response.json();
-        if (!response.ok) {
+        if (!response.ok || result.error) {
           throw new Error(result.error?.message || 'Cloudinary upload failed.');
         }
       }
@@ -85,11 +91,13 @@ export default function CloudinaryUpload({ accept, className, icon, title, hint,
       setPreviewUrl(file.type.startsWith('image/') ? result.secure_url : '');
       onUpload(uploadedAsset);
     } catch (uploadError) {
-      setError(uploadError.message || 'Cloudinary upload failed.');
+      const message = uploadError.message || 'Cloudinary upload failed.';
+      setError(message);
+      onUploadError?.(message);
     } finally {
       setUploading(false);
       onUploadingChange?.(false);
-      event.target.value = '';
+      input.value = '';
     }
   }
 
@@ -99,7 +107,7 @@ export default function CloudinaryUpload({ accept, className, icon, title, hint,
       {showPreview && previewUrl && <img src={previewUrl} alt="" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.18, pointerEvents: 'none' }} />}
       <span>{uploading ? '…' : icon}</span>
       <b>{uploading ? 'Uploading…' : uploadedFile || title}</b>
-      <small role={error ? 'alert' : undefined}>{error || (uploadedFile ? 'Uploaded to Cloudinary' : hint)}</small>
+      <small className={`upload-feedback${error?' error':uploadedFile?' success':''}`} role={error ? 'alert' : uploadedFile ? 'status' : undefined}>{error ? `Upload failed: ${error}` : uploadedFile ? `${uploadedFile} uploaded successfully.` : hint}</small>
     </div>
   );
 }
