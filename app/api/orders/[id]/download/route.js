@@ -11,19 +11,6 @@ function isAllowedCloudinaryUrl(url) {
   return url.protocol === 'https:' && url.hostname === 'res.cloudinary.com';
 }
 
-function getAttachmentUrl(sourceUrl) {
-  const attachmentUrl = new URL(sourceUrl);
-  const uploadPath = '/raw/upload/';
-  const uploadPathIndex = attachmentUrl.pathname.indexOf(uploadPath);
-  if (uploadPathIndex === -1) return attachmentUrl;
-
-  const insertionPoint = uploadPathIndex + uploadPath.length;
-  if (!attachmentUrl.pathname.slice(insertionPoint).startsWith('fl_attachment/')) {
-    attachmentUrl.pathname = `${attachmentUrl.pathname.slice(0, insertionPoint)}fl_attachment/${attachmentUrl.pathname.slice(insertionPoint)}`;
-  }
-  return attachmentUrl;
-}
-
 export async function GET(request, { params }) {
   try {
     await connectToDatabase();
@@ -54,8 +41,7 @@ export async function GET(request, { params }) {
       return NextResponse.json({ error: 'The product package URL is invalid.' }, { status: 502 });
     }
 
-    const attachmentUrl = getAttachmentUrl(sourceUrl);
-    return NextResponse.redirect(attachmentUrl, {
+    return NextResponse.redirect(sourceUrl, {
       status: 302,
       headers: {
         'Cache-Control': 'private, no-store',
