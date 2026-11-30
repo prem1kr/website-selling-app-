@@ -24,25 +24,6 @@ function getAttachmentUrl(sourceUrl) {
   return attachmentUrl;
 }
 
-async function fetchCloudinaryFile(url) {
-  let currentUrl = url;
-
-  for (let redirects = 0; redirects <= 3; redirects += 1) {
-    const response = await fetch(currentUrl, { redirect: 'manual' });
-    if (response.status < 300 || response.status >= 400) return response;
-
-    const location = response.headers.get('location');
-    if (!location) return response;
-
-    currentUrl = new URL(location, currentUrl);
-    if (!isAllowedCloudinaryUrl(currentUrl)) {
-      throw new Error('Cloudinary returned an unsupported download location.');
-    }
-  }
-
-  throw new Error('Cloudinary redirected the download too many times.');
-}
-
 export async function GET(request, { params }) {
   try {
     await connectToDatabase();
@@ -73,20 +54,11 @@ export async function GET(request, { params }) {
       return NextResponse.json({ error: 'The product package URL is invalid.' }, { status: 502 });
     }
 
-    const fileResponse = await fetchCloudinaryFile(sourceUrl);
-    if (!fileResponse.ok || !fileResponse.body) {
-      console.error(`Cloudinary download returned status ${fileResponse.status}; redirecting buyer to the attachment URL.`);
-      return NextResponse.redirect(getAttachmentUrl(sourceUrl));
-    }
-
-    let filename = decodeURIComponent(sourceUrl.pathname.split('/').pop() || 'product-download');
-    filename = filename.replace(/[\r\n"\\]/g, '_').slice(0, 180) || 'product-download';
-
-    return new Response(fileResponse.body, {
+    const attachmentUrl = getAttachmentUrl(sourceUrl);
+    return NextResponse.redirect(attachmentUrl, {
+      status: 302,
       headers: {
         'Cache-Control': 'private, no-store',
-        'Content-Disposition': `attachment; filename="${filename}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
-        'Content-Type': 'application/octet-stream',
       },
     });
   } catch (error) {
