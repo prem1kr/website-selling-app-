@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import connectToDatabase from '../../../lib/db/mongoose';
 import Product from '../../../lib/db/models/Product';
+import Order from '../../../lib/db/models/Order';
 import { getCurrentUser, hasRole } from '../../../lib/auth/session';
 import { serializeProduct } from '../../../lib/db/serializers';
 
@@ -41,7 +42,24 @@ export async function GET(request) {
     }
 
     const products = await Product.find(filter).sort({ createdAt: -1 }).limit(200);
-    const data = products.map(serializeProduct);
+    let data;
+    if (mine && products.length > 0) {
+      const performance = await Order.aggregate([
+        { $match: { status: 'paid', productId: { $in: products.map((product) => product._id) } } },
+        { $group: { _id: '$productId', sales: { $sum: 1 }, revenue: { $sum: '$amount' } } },
+      ]);
+      const performanceByProduct = new Map(performance.map((entry) => [String(entry._id), entry]));
+      data = products.map((product) => {
+        const stats = performanceByProduct.get(String(product._id));
+        return {
+          ...serializeProduct(product),
+          sales: stats?.sales || 0,
+          revenue: stats?.revenue || 0,
+        };
+      });
+    } else {
+      data = products.map(serializeProduct);
+    }
     return NextResponse.json({ data, total: data.length });
   } catch (error) {
     console.error('Product listing failed:', error);

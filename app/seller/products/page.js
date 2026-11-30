@@ -45,7 +45,7 @@ export default function SellerProducts() {
       const response=await fetch(`/api/products/${editing.id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(updatedProduct)});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||'Unable to save product.');
-      setProducts(current=>current.map(product=>product.id===editing.id?result.data:product));
+      setProducts(current=>current.map(product=>product.id===editing.id?{...product,...result.data,sales:product.sales,revenue:product.revenue}:product));
       setEditing(null);setError('');showToast('All product details saved');
     }catch(saveError){setError(saveError.message||'Unable to save product.');}
   }
@@ -70,7 +70,7 @@ export default function SellerProducts() {
           <div className="product-table-row" key={product.id}>
             <span className="product-name"><span className={`table-thumb seller-product-thumb preview-${i+1}`}>{product.productImage&&<img src={product.productImage} alt={`${product.title} preview`} />}</span> <b>{product.title}<small>{product.category}{product.demoVideo&&<> · <a className="product-demo-link" href={product.demoVideo} target="_blank" rel="noreferrer">Watch demo ↗</a></>}</small></b></span>
             <span><b className={product.status === 'Published' ? 'status' : 'status review'}>{product.status}</b></span>
-            <span>${product.price}</span><span>{product.sales}</span><span>${(product.sales * product.price).toLocaleString()}</span>
+            <span>${product.price}</span><span>{product.sales}</span><span>${Number(product.revenue||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</span>
             <span className="row-actions"><button type="button" title="Edit product" onClick={()=>setEditing(product)}>Edit</button><button type="button" className="delete-action" title="Delete product" onClick={()=>setDeleting(product)}>Delete</button></span>
           </div>
         ))}
