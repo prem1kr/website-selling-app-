@@ -68,7 +68,7 @@ export default function SellerProducts() {
         <div className="product-table-head"><span>Product</span><span>Status</span><span>Price</span><span>Sales</span><span>Revenue</span><span>Actions</span></div>
         {products.map((product, i) => (
           <div className="product-table-row" key={product.id}>
-            <span className="product-name"><i className={`table-thumb preview-${i+1}`} /> <b>{product.title}<small>{product.category}</small></b></span>
+            <span className="product-name"><span className={`table-thumb seller-product-thumb preview-${i+1}`}>{product.productImage&&<img src={product.productImage} alt={`${product.title} preview`} />}</span> <b>{product.title}<small>{product.category}{product.demoVideo&&<> · <a className="product-demo-link" href={product.demoVideo} target="_blank" rel="noreferrer">Watch demo ↗</a></>}</small></b></span>
             <span><b className={product.status === 'Published' ? 'status' : 'status review'}>{product.status}</b></span>
             <span>${product.price}</span><span>{product.sales}</span><span>${(product.sales * product.price).toLocaleString()}</span>
             <span className="row-actions"><button type="button" title="Edit product" onClick={()=>setEditing(product)}>Edit</button><button type="button" className="delete-action" title="Delete product" onClick={()=>setDeleting(product)}>Delete</button></span>

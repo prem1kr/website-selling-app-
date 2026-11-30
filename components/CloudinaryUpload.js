@@ -3,8 +3,10 @@
 import { useState } from 'react';
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
+const CHUNK_UPLOAD_THRESHOLD = 100 * 1024 * 1024;
+const CHUNK_SIZE = 20 * 1024 * 1024;
 
-export default function CloudinaryUpload({ accept, className, icon, title, hint, onUpload, showPreview = false }) {
+export default function CloudinaryUpload({ accept, className, icon, title, hint, onUpload, onUploadingChange, showPreview = false }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [uploadedFile, setUploadedFile] = useState('');
@@ -30,20 +32,49 @@ export default function CloudinaryUpload({ accept, className, icon, title, hint,
     }
 
     setUploading(true);
+    onUploadingChange?.(true);
     try {
       const body = new FormData();
       body.append('file', file);
       body.append('upload_preset', uploadPreset);
 
-      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`, {
-        method: 'POST',
-        body,
-      });
-      const result = await response.json();
-      if (!response.ok || !result.secure_url) {
-        throw new Error(result.error?.message || 'Cloudinary upload failed.');
+      const resourceType = file.type.startsWith('image/')
+        ? 'image'
+        : file.type.startsWith('video/') ? 'video' : 'raw';
+      const uploadUrl = `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`;
+      let result;
+
+      if (file.size > CHUNK_UPLOAD_THRESHOLD) {
+        const uploadId = globalThis.crypto.randomUUID();
+        for (let start = 0; start < file.size; start += CHUNK_SIZE) {
+          const end = Math.min(start + CHUNK_SIZE, file.size);
+          const chunkBody = new FormData();
+          chunkBody.append('file', file.slice(start, end), file.name);
+          chunkBody.append('upload_preset', uploadPreset);
+
+          const response = await fetch(uploadUrl, {
+            method: 'POST',
+            headers: {
+              'X-Unique-Upload-Id': uploadId,
+              'Content-Range': `bytes ${start}-${end - 1}/${file.size}`,
+            },
+            body: chunkBody,
+          });
+          const chunkResult = await response.json();
+          if (!response.ok) {
+            throw new Error(chunkResult.error?.message || 'Cloudinary upload failed.');
+          }
+          result = chunkResult;
+        }
+      } else {
+        const response = await fetch(uploadUrl, { method: 'POST', body });
+        result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error?.message || 'Cloudinary upload failed.');
+        }
       }
 
+      if (!result?.secure_url) throw new Error('Cloudinary did not return a file URL.');
       const uploadedAsset = {
         url: result.secure_url,
         name: file.name,
@@ -57,6 +88,7 @@ export default function CloudinaryUpload({ accept, className, icon, title, hint,
       setError(uploadError.message || 'Cloudinary upload failed.');
     } finally {
       setUploading(false);
+      onUploadingChange?.(false);
       event.target.value = '';
     }
   }

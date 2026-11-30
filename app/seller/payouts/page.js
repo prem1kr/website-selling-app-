@@ -1,21 +1,38 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+
+const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
 export default function SellerPayouts() {
-  const payouts = [
-    { date: 'Nov 20, 2026', amount: '$4,280.40', period: 'Nov 13 – Nov 19', status: 'Paid' },
-    { date: 'Nov 13, 2026', amount: '$3,821.18', period: 'Nov 06 – Nov 12', status: 'Paid' },
-    { date: 'Nov 06, 2026', amount: '$5,104.72', period: 'Oct 30 – Nov 05', status: 'Paid' }
-  ];
+  const [data,setData]=useState(null);
+  const [error,setError]=useState('');
+
+  useEffect(()=>{
+    fetch('/api/seller/overview')
+      .then(async response=>{
+        const result=await response.json();
+        if(!response.ok)throw new Error(result.error||'Unable to load seller payment activity.');
+        setData(result.data);
+      })
+      .catch(loadError=>setError(loadError.message||'Unable to load seller payment activity.'));
+  },[]);
 
   return (
     <section className="dashboard-main">
-      <header className="dashboard-header"><div><p>FINANCES</p><h1>Payouts</h1></div><button className="secondary-action">Payment settings</button></header>
+      <header className="dashboard-header"><div><p>FINANCES</p><h1>Payouts</h1></div><Link className="secondary-action" href="/seller/profile?tab=payment">Payment settings</Link></header>
+      {error&&<p className="empty-state" role="alert">{error}</p>}
       <section className="payout-overview">
-        <article className="payout-balance"><p>Available balance</p><h2>$2,984.20</h2><button className="primary-action">Request payout</button><span>Next automatic payout: Nov 27</span></article>
-        <article className="panel payout-stat"><p>Pending clearance</p><h2>$1,247.80</h2><span>Orders awaiting completion</span></article>
-        <article className="panel payout-stat"><p>Lifetime earnings</p><h2>$18,429</h2><span>After marketplace fees</span></article>
+        <article className="payout-balance"><p>Payout availability</p><h2>Not enabled</h2><span>Seller transfers are unavailable until Stripe Connect is configured.</span><button className="primary-action" type="button" disabled title="Stripe Connect is not configured.">Request payout</button></article>
+        <article className="panel payout-stat"><p>Pending payments</p><h2>{data?currency.format(data.pendingPayments.amount):'—'}</h2><span>{data?`${data.pendingPayments.sales} checkout${data.pendingPayments.sales===1?'':'s'} awaiting payment`:'Loading payment activity'}</span></article>
+        <article className="panel payout-stat"><p>Lifetime paid sales</p><h2>{data?currency.format(data.revenue):'—'}</h2><span>{data?`${data.sales} completed customer purchase${data.sales===1?'':'s'} · gross`:'Loading payment activity'}</span></article>
       </section>
-      <section className="panel seller-table-panel"><div className="panel-heading"><div><p>TRANSFER HISTORY</p><h2>Recent payouts</h2></div><button>Download report</button></div>
-        <div className="payout-head"><span>Payout date</span><span>Period</span><span>Amount</span><span>Status</span></div>
-        {payouts.map(payout => <div className="payout-row" key={payout.date}><span>{payout.date}</span><span>{payout.period}</span><strong>{payout.amount}</strong><span className="status">{payout.status}</span></div>)}
+      <section className="panel seller-table-panel"><div className="panel-heading"><div><p>PAYMENT ACTIVITY</p><h2>Recent paid sales</h2></div><Link href="/seller/orders">View all orders</Link></div>
+        <div className="payout-head"><span>Sale date</span><span>Product</span><span>Amount</span><span>Status</span></div>
+        {data?.recentPaidOrders.map(order=><div className="payout-row" key={order.id}><span>{new Date(order.createdAt).toLocaleDateString()}</span><span>{order.product}</span><strong>{currency.format(order.amount)}</strong><span className="status">Paid</span></div>)}
+        {data&&data.recentPaidOrders.length===0&&<p className="empty-state">No paid sales have been recorded yet.</p>}
+        {!data&&!error&&<p className="empty-state">Loading payment activity…</p>}
       </section>
     </section>
   );

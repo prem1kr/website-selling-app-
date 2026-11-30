@@ -11,6 +11,7 @@ export default function BuyerMarketplace() {
   const [price,setPrice]=useState('Any price');
   const [sort,setSort]=useState('Popular');
   const [favorites,setFavorites]=useState([]);
+  const [videoPreview,setVideoPreview]=useState(null);
   const categories=['All products','Websites','Mobile apps','Dashboards','UI kits','Source code'];
 
   useEffect(()=>{
@@ -62,12 +63,14 @@ export default function BuyerMarketplace() {
 
       <section className="buyer-market-grid">
         {filtered.map((product,i)=><article className="buyer-product-card" key={product.id}>
-          <Link href={`/product/${product.id}`} className={`buyer-product-preview preview-${i+1}`}><span className="preview-badge">{product.badge}</span><div className="preview-window"><span/><span/><span/></div></Link>
+          <Link href={`/product/${product.id}`} className={`buyer-product-preview preview-${i+1}`}>{product.productImage&&<img className="buyer-product-image" src={product.productImage} alt={`${product.title} preview`} />}<span className="preview-badge">{product.badge}</span><div className="preview-window"><span/><span/><span/></div></Link>
           <button className={`buyer-favorite-button ${favorites.includes(product.id)?'saved':''}`} onClick={()=>toggleFavorite(product.id)} title="Toggle favorite">{favorites.includes(product.id)?'♥':'♡'}</button>
-          <div className="buyer-product-info"><p>{product.category} · {product.seller}</p><Link href={`/product/${product.id}`}><h2>{product.title}</h2></Link><div className="buyer-product-rating"><span>★ {product.rating}</span><span>{product.sales} sales</span></div><div className="buyer-product-bottom"><strong>${product.price}</strong><div><Link href={`/checkout?product=${product.id}`}>Buy now</Link><Link className="mini-cart" href="/cart" title="Add to cart">＋</Link></div></div></div>
+          {product.demoVideo&&<button className="buyer-demo-button" type="button" onClick={()=>setVideoPreview(product)}>▶ Watch demo</button>}
+          <div className="buyer-product-info"><p>{product.category} · {product.seller}</p><Link href={`/product/${product.id}`}><h2>{product.title}</h2></Link><div className="buyer-product-rating"><span>★ {product.rating}</span><span>{product.sales} sales</span></div><div className="buyer-product-bottom"><strong>${product.price}</strong><div><Link href={`/checkout?product=${product.id}`}>Buy now</Link><Link className="mini-cart" href={`/cart?product=${product.id}`} title="Add to cart">＋</Link></div></div></div>
         </article>)}
         {filtered.length===0&&<p className="empty-state">No products match these filters.</p>}
       </section>
+      {videoPreview&&<div className="modal-backdrop" role="presentation" onClick={()=>setVideoPreview(null)}><section className="buyer-video-modal" role="dialog" aria-modal="true" aria-label={`${videoPreview.title} demo video`} onClick={event=>event.stopPropagation()}><header><h2>{videoPreview.title} — demo</h2><button type="button" aria-label="Close demo video" onClick={()=>setVideoPreview(null)}>×</button></header><video src={videoPreview.demoVideo} controls autoPlay playsInline /></section></div>}
     </section>
   );
 }

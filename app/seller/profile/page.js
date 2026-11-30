@@ -9,13 +9,14 @@ export default function SellerProfile() {
   const [error,setError]=useState('');
 
   useEffect(()=>{
+    if(new URLSearchParams(window.location.search).get('tab')==='payment')setActive('payment');
     fetch('/api/auth/me').then(async response=>{
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||'Unable to load profile.');
       if(!result.user)throw new Error('Sign in with a seller account to view this profile.');
       setProfile(result.user);
     }).catch(loadError=>setError(loadError.message||'Unable to load profile.'));
-  });
+  },[]);
 
   async function saveProfile(event){
     event.preventDefault();
