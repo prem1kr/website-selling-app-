@@ -6,22 +6,37 @@ const MAX_FILE_SIZE = 500 * 1024 * 1024;
 const CHUNK_UPLOAD_THRESHOLD = 100 * 1024 * 1024;
 const CHUNK_SIZE = 20 * 1024 * 1024;
 
-export default function CloudinaryUpload({ accept, className, icon, title, hint, onUpload, onUploadError, onUploadingChange, showPreview = false }) {
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState('');
-  const [uploadedFile, setUploadedFile] = useState('');
-  const [previewUrl, setPreviewUrl] = useState('');
+export default function CloudinaryUpload({
+  accept,
+  className,
+  icon,
+  title,
+  hint,
+  onUpload,
+  onUploadError,
+  onUploadingChange,
+  showPreview = false,
+  uploadState,
+  onUploadStateChange,
+}) {
+  const [localState, setLocalState] = useState({ uploading: false, error: '', uploadedFile: '', previewUrl: '' });
+  const state = uploadState || localState;
+  const { uploading, error, uploadedFile, previewUrl } = state;
+
+  function updateState(changes) {
+    if (onUploadStateChange) onUploadStateChange(changes);
+    else setLocalState((current) => ({ ...current, ...changes }));
+  }
 
   async function handleChange(event) {
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
 
-    setError('');
-    setUploadedFile('');
+    updateState({ error: '', uploadedFile: '' });
     if (file.size > MAX_FILE_SIZE) {
       const message = 'Files must be 500 MB or smaller.';
-      setError(message);
+      updateState({ error: message });
       onUploadError?.(message);
       input.value = '';
       return;
@@ -31,13 +46,13 @@ export default function CloudinaryUpload({ accept, className, icon, title, hint,
     const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
     if (!cloudName || !uploadPreset) {
       const message = 'Cloudinary is not configured. Set its cloud name and unsigned upload preset, then restart the app.';
-      setError(message);
+      updateState({ error: message });
       onUploadError?.(message);
       input.value = '';
       return;
     }
 
-    setUploading(true);
+    updateState({ uploading: true });
     onUploadingChange?.(true);
     try {
       const body = new FormData();
@@ -87,15 +102,17 @@ export default function CloudinaryUpload({ accept, className, icon, title, hint,
         bytes: result.bytes,
         format: result.format,
       };
-      setUploadedFile(file.name);
-      setPreviewUrl(file.type.startsWith('image/') ? result.secure_url : '');
+      updateState({
+        uploadedFile: file.name,
+        previewUrl: file.type.startsWith('image/') ? result.secure_url : '',
+      });
       onUpload(uploadedAsset);
     } catch (uploadError) {
       const message = uploadError.message || 'Cloudinary upload failed.';
-      setError(message);
+      updateState({ error: message });
       onUploadError?.(message);
     } finally {
-      setUploading(false);
+      updateState({ uploading: false });
       onUploadingChange?.(false);
       input.value = '';
     }
