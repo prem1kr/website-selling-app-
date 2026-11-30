@@ -43,7 +43,7 @@ export async function GET(request) {
 
     const products = await Product.find(filter).sort({ createdAt: -1 }).limit(200);
     let data;
-    if (mine && products.length > 0) {
+    if (products.length > 0) {
       const performance = await Order.aggregate([
         { $match: { status: 'paid', productId: { $in: products.map((product) => product._id) } } },
         { $group: { _id: '$productId', sales: { $sum: 1 }, revenue: { $sum: '$amount' } } },
@@ -54,11 +54,11 @@ export async function GET(request) {
         return {
           ...serializeProduct(product),
           sales: stats?.sales || 0,
-          revenue: stats?.revenue || 0,
+          ...(mine ? { revenue: stats?.revenue || 0 } : {}),
         };
       });
     } else {
-      data = products.map(serializeProduct);
+      data = [];
     }
     return NextResponse.json({ data, total: data.length });
   } catch (error) {
