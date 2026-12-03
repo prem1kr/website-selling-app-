@@ -15,12 +15,15 @@ export async function GET(request) {
       );
     }
 
-    const [sellerActivity, activeSellerCount] = await Promise.all([
+    const [activityByCurrency, activeSellerCount] = await Promise.all([
       Order.aggregate([
         { $match: { sellerId: { $ne: null } } },
         {
           $group: {
-            _id: '$sellerId',
+            _id: {
+              sellerId: '$sellerId',
+              currency: { $toUpper: { $ifNull: ['$currency', 'USD'] } },
+            },
             paidSales: {
               $sum: { $cond: [{ $eq: ['$status', 'paid'] }, '$amount', 0] },
             },
@@ -38,7 +41,7 @@ export async function GET(request) {
         {
           $lookup: {
             from: User.collection.name,
-            localField: '_id',
+            localField: '_id.sellerId',
             foreignField: '_id',
             as: 'seller',
           },
@@ -47,7 +50,8 @@ export async function GET(request) {
         { $match: { 'seller.role': 'seller' } },
         {
           $project: {
-            sellerId: { $toString: '$_id' },
+            sellerId: { $toString: '$_id.sellerId' },
+            currency: '$_id.currency',
             sellerName: {
               $cond: [
                 { $eq: [{ $ifNull: ['$seller.displayName', ''] }, ''] },
@@ -63,24 +67,45 @@ export async function GET(request) {
             pendingOrders: 1,
           },
         },
-        { $sort: { paidSales: -1, sellerName: 1 } },
+        { $sort: { sellerName: 1, currency: 1 } },
       ]),
       User.countDocuments({ role: 'seller', isActive: true }),
     ]);
 
-    const summary = sellerActivity.reduce((total, seller) => ({
-      paidSales: total.paidSales + seller.paidSales,
-      paidOrders: total.paidOrders + seller.paidOrders,
-      pendingCheckout: total.pendingCheckout + seller.pendingCheckout,
-      pendingOrders: total.pendingOrders + seller.pendingOrders,
-      sellersWithPaidSales: total.sellersWithPaidSales + (seller.paidOrders > 0 ? 1 : 0),
-    }), {
-      paidSales: 0,
-      paidOrders: 0,
-      pendingCheckout: 0,
-      pendingOrders: 0,
-      sellersWithPaidSales: 0,
-    });
+    const sellersById = new Map();
+    for (const activity of activityByCurrency) {
+      const seller = sellersById.get(activity.sellerId) || {
+        sellerId: activity.sellerId,
+        sellerName: activity.sellerName,
+        email: activity.email,
+        isActive: activity.isActive,
+        paidSalesByCurrency: [],
+        pendingCheckoutByCurrency: [],
+        paidOrders: 0,
+        pendingOrders: 0,
+      };
+      seller.paidSalesByCurrency.push({ currency: activity.currency, amount: activity.paidSales });
+      seller.pendingCheckoutByCurrency.push({ currency: activity.currency, amount: activity.pendingCheckout });
+      seller.paidOrders += activity.paidOrders;
+      seller.pendingOrders += activity.pendingOrders;
+      sellersById.set(activity.sellerId, seller);
+    }
+    const sellerActivity = Array.from(sellersById.values());
+    const paidSalesByCurrency = activityByCurrency.map((activity) => ({
+      currency: activity.currency,
+      amount: activity.paidSales,
+    }));
+    const pendingCheckoutByCurrency = activityByCurrency.map((activity) => ({
+      currency: activity.currency,
+      amount: activity.pendingCheckout,
+    }));
+    const summary = {
+      paidSalesByCurrency,
+      pendingCheckoutByCurrency,
+      paidOrders: activityByCurrency.reduce((total, seller) => total + seller.paidOrders, 0),
+      pendingOrders: activityByCurrency.reduce((total, seller) => total + seller.pendingOrders, 0),
+      sellersWithPaidSales: sellerActivity.filter((seller) => seller.paidOrders > 0).length,
+    };
 
     return NextResponse.json({ data: { summary: { ...summary, activeSellerCount }, sellers: sellerActivity } });
   } catch (error) {

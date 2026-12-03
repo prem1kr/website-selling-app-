@@ -2,6 +2,27 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { formatCurrency } from '../../lib/currency';
+
+let razorpayScriptPromise;
+
+function loadRazorpayCheckout() {
+  if (window.Razorpay) return Promise.resolve();
+  if (razorpayScriptPromise) return razorpayScriptPromise;
+
+  razorpayScriptPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = () => {
+      razorpayScriptPromise = null;
+      reject(new Error('Unable to load Razorpay checkout. Check your connection and try again.'));
+    };
+    document.body.appendChild(script);
+  });
+  return razorpayScriptPromise;
+}
 
 export default function Checkout() {
   const [productId, setProductId] = useState('');
@@ -33,6 +54,7 @@ export default function Checkout() {
     setSubmitting(true);
     setError('');
     try {
+      await loadRazorpayCheckout();
       const response = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -40,7 +62,39 @@ export default function Checkout() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Unable to start checkout.');
-      window.location.assign(result.url);
+      const checkout = new window.Razorpay({
+        key: result.keyId,
+        amount: result.amount,
+        currency: result.currency,
+        name: 'Vendo',
+        description: result.productName,
+        order_id: result.orderId,
+        prefill: result.prefill,
+        theme: { color: '#baff00' },
+        modal: { ondismiss: () => setSubmitting(false) },
+        handler: async (payment) => {
+          try {
+            const verificationResponse = await fetch('/api/checkout/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payment),
+            });
+            const verification = await verificationResponse.json();
+            if (!verificationResponse.ok) {
+              throw new Error(verification.error || 'Unable to verify payment.');
+            }
+            window.location.assign(`/order/confirmed?razorpay_order_id=${encodeURIComponent(result.orderId)}`);
+          } catch (verificationError) {
+            setError(verificationError.message || 'Unable to verify payment.');
+            setSubmitting(false);
+          }
+        },
+      });
+      checkout.on('payment.failed', (payment) => {
+        setError(payment.error?.description || 'Payment failed. Please try again.');
+        setSubmitting(false);
+      });
+      checkout.open();
     } catch (checkoutError) {
       setError(checkoutError.message || 'Unable to start checkout.');
       setSubmitting(false);
@@ -55,13 +109,13 @@ export default function Checkout() {
           <p className="overline">SECURE CHECKOUT</p><h1>Complete your purchase</h1>
           {loading ? <p>Loading product…</p> : product ? <form onSubmit={submit}>
             <h2>{product.title}</h2>
-            <p>Payment details are securely collected by Stripe. Vendo does not store your card number or security code.</p>
+            <p>Payment details are securely collected by Razorpay. Vendo does not store your payment credentials.</p>
             {error&&<p className="auth-error" role="alert">{error}</p>}
-            <button className="pay-button" type="submit" disabled={submitting}>{submitting?'Connecting to Stripe…':`Continue to secure payment · $${Number(product.price).toFixed(2)}`}</button>
+            <button className="pay-button" type="submit" disabled={submitting}>{submitting?'Opening Razorpay…':`Continue to secure payment · ${formatCurrency(product.price, product.currency)}`}</button>
           </form> : <p className="auth-error" role="alert">{error}</p>}
           {!product&&<Link href="/marketplace">Return to marketplace</Link>}
         </div>
-        <aside className="order-summary checkout-summary"><p>ORDER SUMMARY</p>{product&&<><div className="summary-product"><div className="summary-thumb preview-1"/><div><small>{product.title}</small><strong>Personal license</strong></div></div><div><span>Subtotal</span><strong>${Number(product.price).toFixed(2)}</strong></div><div><span>Tax</span><strong>Calculated at checkout</strong></div><div className="summary-total"><span>Total</span><strong>${Number(product.price).toFixed(2)}</strong></div></>}<div className="checkout-assurance"><span>✓</span><p><strong>Secure Stripe checkout</strong><br/>Your payment details are not stored by Vendo.</p></div></aside>
+        <aside className="order-summary checkout-summary"><p>ORDER SUMMARY</p>{product&&<><div className="summary-product"><div className="summary-thumb preview-1"/><div><small>{product.title}</small><strong>Personal license</strong></div></div><div><span>Subtotal</span><strong>{formatCurrency(product.price, product.currency)}</strong></div><div className="summary-total"><span>Total</span><strong>{formatCurrency(product.price, product.currency)}</strong></div></>}<div className="checkout-assurance"><span>✓</span><p><strong>Secure Razorpay checkout</strong><br/>Your payment details are not stored by Vendo.</p></div></aside>
       </section>
     </main>
   );

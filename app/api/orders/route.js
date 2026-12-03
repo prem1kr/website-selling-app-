@@ -12,14 +12,14 @@ export async function GET(request) {
 
     const { searchParams } = new URL(request.url);
     const downloads = searchParams.get('downloads') === '1';
-    const checkoutSessionId = searchParams.get('session_id');
+    const razorpayOrderId = searchParams.get('razorpay_order_id');
     let filter;
     if (user.role === 'admin') filter = {};
     else if (user.role === 'seller') filter = { sellerId: user._id };
     else filter = { buyerId: user._id };
-    if (checkoutSessionId) {
+    if (razorpayOrderId) {
       if (user.role !== 'buyer') return NextResponse.json({ error: 'Buyer access required.' }, { status: 403 });
-      filter = { buyerId: user._id, stripeCheckoutSessionId: checkoutSessionId };
+      filter = { buyerId: user._id, razorpayOrderId };
     }
     if (downloads) {
       if (!hasRole(user, ['buyer'])) return NextResponse.json({ error: 'Buyer access required.' }, { status: 403 });
@@ -37,7 +37,7 @@ export async function GET(request) {
         product: order.productTitle,
         productImage: product?.productImage || '',
         amount: order.amount,
-        currency: order.currency,
+        currency: order.currency || 'USD',
         status: order.status,
         createdAt: order.createdAt,
         buyer: order.buyerId?.name || '',

@@ -50,7 +50,7 @@ export default function AdminAddProduct() {
               <label className="full-field">Product name<input name="title" value={form.title} onChange={setField('title')} required placeholder="For example: Nova Analytics Dashboard" /></label>
               <label className="full-field">Short description<textarea name="description" value={form.description} onChange={setField('description')} required placeholder="Describe what customers receive..." /></label>
               <label>Category<select name="category" value={form.category} onChange={setField('category')} required><option value="" disabled>Select category</option><option>Website</option><option>Mobile app</option><option>Dashboard</option><option>UI Kit</option><option>Source code</option><option>E-commerce</option><option>Portfolio</option></select></label>
-              <label>Price (USD)<input name="price" type="number" min="1" value={form.price} onChange={setField('price')} required placeholder="49" /></label>
+              <label>Price (INR)<input name="price" type="number" min="1" step="0.01" value={form.price} onChange={setField('price')} required placeholder="4499" /></label>
               <label>Version<input name="version" value={form.version} onChange={setField('version')} /></label>
               <label>Status<select value={form.status} onChange={setField('status')}><option>Review</option><option>Published</option><option>Draft</option></select></label>
             </div>

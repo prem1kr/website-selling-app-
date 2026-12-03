@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchBuyerMarketplace, setMarketplaceField, toggleBuyerFavorite } from '../../../lib/features/buyer/buyerSlice';
+import { formatCurrency } from '../../../lib/currency';
 
 export default function BuyerMarketplace() {
   const dispatch = useDispatch();
@@ -21,7 +22,7 @@ export default function BuyerMarketplace() {
     const matchesSearch=`${p.title} ${p.category} ${p.description}`.toLowerCase().includes(query.toLowerCase());
     const aliases={Websites:'Portfolio','Mobile apps':'UI Kit',Dashboards:'Dashboard','UI kits':'UI Kit','Source code':'Dashboard'};
     const matchesCategory=category==='All products'||p.category.toLowerCase().includes((aliases[category]||category).toLowerCase());
-    const matchesPrice=price==='Any price'||(price==='Under $50'&&p.price<50)||(price==='$50 – $100'&&p.price>=50&&p.price<=100)||(price==='Over $100'&&p.price>100);
+    const matchesPrice=price==='Any price'||(price==='Under ₹4,600'&&p.price<4600)||(price==='₹4,600 – ₹9,200'&&p.price>=4600&&p.price<=9200)||(price==='Over ₹9,200'&&p.price>9200);
     return matchesSearch&&matchesCategory&&matchesPrice;
   }).sort((a,b)=>sort==='Price: low to high'?a.price-b.price:sort==='Price: high to low'?b.price-a.price:sort==='Newest'?b.id-a.id:b.sales-a.sales),[products,query,category,price,sort]);
 
@@ -37,7 +38,7 @@ export default function BuyerMarketplace() {
 
       <section className="buyer-market-tools">
         <div className="buyer-market-searchbox"><span>⌕</span><input value={query} onChange={e=>updateField('query',e.target.value)} placeholder="Search products, categories, or descriptions..."/></div>
-        <select className="filter-select" value={price} onChange={e=>updateField('price',e.target.value)}><option>Any price</option><option>Under $50</option><option>$50 – $100</option><option>Over $100</option></select>
+        <select className="filter-select" value={price} onChange={e=>updateField('price',e.target.value)}><option>Any price</option><option>Under ₹4,600</option><option>₹4,600 – ₹9,200</option><option>Over ₹9,200</option></select>
         <select className="filter-select" value={sort} onChange={e=>updateField('sort',e.target.value)}><option>Popular</option><option>Newest</option><option>Price: low to high</option><option>Price: high to low</option></select>
       </section>
 
@@ -54,7 +55,7 @@ export default function BuyerMarketplace() {
           <Link href={`/product/${product.id}`} className={`buyer-product-preview preview-${i+1}`}>{product.productImage&&<img className="buyer-product-image" src={product.productImage} alt={`${product.title} preview`} />}<span className="preview-badge">{product.badge}</span><div className="preview-window"><span/><span/><span/></div></Link>
           <button className={`buyer-favorite-button ${favoriteIds.includes(product.id)?'saved':''}`} onClick={()=>dispatch(toggleBuyerFavorite(product))} title="Toggle favorite">{favoriteIds.includes(product.id)?'♥':'♡'}</button>
           {product.demoVideo&&<button className="buyer-demo-button" type="button" onClick={()=>updateField('videoPreview',product)}>▶ Watch demo</button>}
-          <div className="buyer-product-info"><p>{product.category} · {product.seller}</p><Link href={`/product/${product.id}`}><h2>{product.title}</h2></Link><div className="buyer-product-rating"><span>★ {Number(product.rating||0).toFixed(1)} ({product.reviewCount||0})</span><span>{product.sales} sales</span></div><div className="buyer-product-bottom"><strong>${product.price}</strong><div><Link href={`/checkout?product=${product.id}`}>Buy now</Link><Link className="mini-cart" href={`/cart?product=${product.id}`} title="Add to cart">＋</Link></div></div></div>
+          <div className="buyer-product-info"><p>{product.category} · {product.seller}</p><Link href={`/product/${product.id}`}><h2>{product.title}</h2></Link><div className="buyer-product-rating"><span>★ {Number(product.rating||0).toFixed(1)} ({product.reviewCount||0})</span><span>{product.sales} sales</span></div><div className="buyer-product-bottom"><strong>{formatCurrency(product.price, product.currency)}</strong><div><Link href={`/checkout?product=${product.id}`}>Buy now</Link><Link className="mini-cart" href={`/cart?product=${product.id}`} title="Add to cart">＋</Link></div></div></div>
         </article>)}
         {marketplaceStatus==='succeeded'&&filtered.length===0&&<p className="empty-state">No products match these filters.</p>}
       </section>

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { formatCurrency } from '../../lib/currency';
 
 export default function Cart() {
   const [product, setProduct] = useState(null);
@@ -38,11 +39,11 @@ export default function Cart() {
           {product && <article className="cart-item">
             <div className="cart-preview preview-1">{product.productImage&&<img src={product.productImage} alt={`${product.title} preview`} />}<span>{product.category}</span></div>
             <div className="cart-product"><p>{product.category} · {product.seller || 'Vendo seller'}</p><h2>{product.title}</h2><small>Digital product · Lifetime updates</small></div>
-            <strong>${Number(product.price).toFixed(2)}</strong>
+            <strong>{formatCurrency(product.price, product.currency)}</strong>
           </article>}
           {product && <div className="cart-guarantee"><span>✓</span><div><strong>Secure purchase</strong><p>Instant access to your files after successful payment.</p></div></div>}
         </div>
-        {product && <aside className="order-summary"><p>ORDER SUMMARY</p><h2>Payment details</h2><div><span>Subtotal</span><strong>${Number(product.price).toFixed(2)}</strong></div><div><span>Platform fee</span><strong>$0.00</strong></div><div className="summary-total"><span>Total</span><strong>${Number(product.price).toFixed(2)}</strong></div><Link className="buy-button" href={`/checkout?product=${product.id}`}>Proceed to checkout</Link><small>Secure and encrypted payment</small></aside>}
+        {product && <aside className="order-summary"><p>ORDER SUMMARY</p><h2>Payment details</h2><div><span>Subtotal</span><strong>{formatCurrency(product.price, product.currency)}</strong></div><div><span>Platform fee</span><strong>{formatCurrency(0, product.currency)}</strong></div><div className="summary-total"><span>Total</span><strong>{formatCurrency(product.price, product.currency)}</strong></div><Link className="buy-button" href={`/checkout?product=${product.id}`}>Proceed to checkout</Link><small>Secure and encrypted payment</small></aside>}
       </section>
     </main>
   );

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { formatCurrency } from '../../lib/currency';
 
 export default function Marketplace() {
   const [query, setQuery] = useState('');
@@ -55,7 +56,7 @@ export default function Marketplace() {
         {visibleProducts.map((product, i) => (
           <Link className="product-card" href={`/product/${product.id}`} key={product.id}>
             <div className={`product-preview preview-${i + 1}`}><span className="preview-badge">{product.badge}</span><div className="preview-window"><span/><span/><span/></div></div>
-            <div className="product-info"><p>{product.category}</p><h2>{product.title}</h2><div className="product-meta"><span>★ {product.rating}</span><span>{product.sales} sales</span><strong>${product.price}</strong></div></div>
+            <div className="product-info"><p>{product.category}</p><h2>{product.title}</h2><div className="product-meta"><span>★ {product.rating}</span><span>{product.sales} sales</span><strong>{formatCurrency(product.price, product.currency)}</strong></div></div>
           </Link>
         ))}
         {visibleProducts.length === 0 && <p className="empty-state">No products match your search.</p>}

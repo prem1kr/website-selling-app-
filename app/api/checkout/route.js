@@ -4,7 +4,7 @@ import connectToDatabase from '../../../lib/db/mongoose';
 import Order from '../../../lib/db/models/Order';
 import Product from '../../../lib/db/models/Product';
 import { getCurrentUser, hasRole } from '../../../lib/auth/session';
-import { getStripe } from '../../../lib/stripe';
+import { getRazorpayCredentials, razorpayRequest, toMinorUnits } from '../../../lib/razorpay';
 
 export async function POST(request) {
   try {
@@ -23,6 +23,11 @@ export async function POST(request) {
     if (!Number.isFinite(product.price) || product.price <= 0) {
       return NextResponse.json({ error: 'Product price must be greater than zero for checkout.' }, { status: 400 });
     }
+    if (product.currency !== 'INR') {
+      return NextResponse.json({ error: 'This product price has not been converted to INR yet.' }, { status: 409 });
+    }
+
+    const { keyId } = getRazorpayCredentials();
 
     const order = await Order.create({
       buyerId: user._id,
@@ -30,38 +35,37 @@ export async function POST(request) {
       productId: product._id,
       productTitle: product.title,
       amount: product.price,
+      currency: 'INR',
     });
 
     try {
-      const stripe = getStripe();
-      const origin = new URL(request.url).origin;
-      const checkoutSession = await stripe.checkout.sessions.create({
-        mode: 'payment',
-        customer_email: user.email,
-        line_items: [{
-          quantity: 1,
-          price_data: {
-            currency: 'usd',
-            unit_amount: Math.round(product.price * 100),
-            product_data: { name: product.title },
-          },
-        }],
-        metadata: { orderId: String(order._id) },
-        payment_intent_data: { metadata: { orderId: String(order._id) } },
-        success_url: `${origin}/order/confirmed?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/order/failed?product=${product._id}`,
+      const paymentOrder = await razorpayRequest('orders', {
+        method: 'POST',
+        body: {
+          amount: toMinorUnits(product.price),
+          currency: 'INR',
+          receipt: String(order._id),
+          notes: { databaseOrderId: String(order._id) },
+        },
       });
-
-      order.stripeCheckoutSessionId = checkoutSession.id;
+      if (!paymentOrder.id) throw new Error('Razorpay did not return an order ID.');
+      order.razorpayOrderId = paymentOrder.id;
       await order.save();
-      return NextResponse.json({ url: checkoutSession.url });
+      return NextResponse.json({
+        keyId,
+        orderId: paymentOrder.id,
+        amount: paymentOrder.amount,
+        currency: paymentOrder.currency,
+        productName: product.title,
+        prefill: { name: user.name || '', email: user.email || '' },
+      });
     } catch (error) {
       await Order.findByIdAndUpdate(order._id, { status: 'failed' });
       throw error;
     }
   } catch (error) {
     console.error('Checkout session creation failed:', error);
-    const status = error.message === 'STRIPE_SECRET_KEY is not configured.' ? 503 : 500;
-    return NextResponse.json({ error: status === 503 ? error.message : 'Unable to start checkout.' }, { status });
+    const status = error.message.includes('RAZORPAY_KEY_ID') ? 503 : 502;
+    return NextResponse.json({ error: status === 503 ? error.message : error.message || 'Unable to start checkout.' }, { status });
   }
 }

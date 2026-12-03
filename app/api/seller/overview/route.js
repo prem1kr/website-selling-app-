@@ -22,7 +22,7 @@ export async function GET(request) {
         { $match: { ...sellerFilter, status: 'paid' } },
         {
           $group: {
-            _id: null,
+            _id: { $toUpper: { $ifNull: ['$currency', 'USD'] } },
             revenue: { $sum: '$amount' },
             sales: { $sum: 1 },
           },
@@ -32,7 +32,7 @@ export async function GET(request) {
         { $match: { ...sellerFilter, status: 'pending' } },
         {
           $group: {
-            _id: null,
+            _id: { $toUpper: { $ifNull: ['$currency', 'USD'] } },
             amount: { $sum: '$amount' },
             sales: { $sum: 1 },
           },
@@ -42,45 +42,48 @@ export async function GET(request) {
         { $match: { ...sellerFilter, status: 'paid', createdAt: { $gte: firstMonth } } },
         {
           $group: {
-            _id: { $dateToString: { format: '%Y-%m', date: '$createdAt', timezone: 'UTC' } },
+            _id: {
+              month: { $dateToString: { format: '%Y-%m', date: '$createdAt', timezone: 'UTC' } },
+              currency: { $toUpper: { $ifNull: ['$currency', 'USD'] } },
+            },
             amount: { $sum: '$amount' },
             sales: { $sum: 1 },
           },
         },
-        { $sort: { _id: 1 } },
+        { $sort: { '_id.month': 1, '_id.currency': 1 } },
       ]),
       Order.find({ ...sellerFilter, status: 'paid' })
         .sort({ createdAt: -1 })
         .limit(20)
-        .select('productTitle amount createdAt')
+        .select('productTitle amount currency createdAt')
         .lean(),
     ]);
 
-    const volumeByMonth = new Map(monthlyVolume.map((month) => [month._id, month]));
     const monthly = Array.from({ length: 12 }, (_, index) => {
       const date = new Date(Date.UTC(firstMonth.getUTCFullYear(), firstMonth.getUTCMonth() + index, 1));
       const key = date.toISOString().slice(0, 7);
-      const month = volumeByMonth.get(key);
+      const monthEntries = monthlyVolume.filter((entry) => entry._id.month === key);
       return {
         key,
         label: new Intl.DateTimeFormat('en', { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(date),
-        amount: month?.amount || 0,
-        sales: month?.sales || 0,
+        amountsByCurrency: monthEntries.map((entry) => ({ currency: entry._id.currency, amount: entry.amount })),
+        sales: monthEntries.reduce((total, entry) => total + entry.sales, 0),
       };
     });
 
     return NextResponse.json({
       data: {
-        revenue: totals[0]?.revenue || 0,
-        sales: totals[0]?.sales || 0,
+        revenueByCurrency: totals.map((entry) => ({ currency: entry._id, amount: entry.revenue })),
+        sales: totals.reduce((total, entry) => total + entry.sales, 0),
         pendingPayments: {
-          amount: pendingTotals[0]?.amount || 0,
-          sales: pendingTotals[0]?.sales || 0,
+          amountsByCurrency: pendingTotals.map((entry) => ({ currency: entry._id, amount: entry.amount })),
+          sales: pendingTotals.reduce((total, entry) => total + entry.sales, 0),
         },
         recentPaidOrders: recentPaidOrders.map((order) => ({
           id: String(order._id),
           product: order.productTitle,
           amount: order.amount,
+          currency: order.currency || 'USD',
           createdAt: order.createdAt,
         })),
         monthly,

@@ -24,18 +24,26 @@ export async function GET(request) {
     const [paidVolume, monthlyVolume, productStatuses, pendingReviewCount, submissions, totalUsers, activeUsers, activeSellers] = await Promise.all([
       Order.aggregate([
         { $match: { status: 'paid' } },
-        { $group: { _id: null, amount: { $sum: '$amount' } } },
+        {
+          $group: {
+            _id: { $toUpper: { $ifNull: ['$currency', 'USD'] } },
+            amount: { $sum: '$amount' },
+          },
+        },
       ]),
       Order.aggregate([
         { $match: { status: 'paid', createdAt: { $gte: firstMonth } } },
         {
           $group: {
-            _id: { $dateToString: { format: '%Y-%m', date: '$createdAt', timezone: 'UTC' } },
+            _id: {
+              month: { $dateToString: { format: '%Y-%m', date: '$createdAt', timezone: 'UTC' } },
+              currency: { $toUpper: { $ifNull: ['$currency', 'USD'] } },
+            },
             amount: { $sum: '$amount' },
             orders: { $sum: 1 },
           },
         },
-        { $sort: { _id: 1 } },
+        { $sort: { '_id.month': 1, '_id.currency': 1 } },
       ]),
       Product.aggregate([
         { $group: { _id: '$status', count: { $sum: 1 } } },
@@ -47,16 +55,15 @@ export async function GET(request) {
       User.countDocuments({ role: 'seller', isActive: true }),
     ]);
 
-    const volumeByMonth = new Map(monthlyVolume.map((month) => [month._id, month]));
     const monthly = Array.from({ length: 12 }, (_, index) => {
       const date = new Date(Date.UTC(firstMonth.getUTCFullYear(), firstMonth.getUTCMonth() + index, 1));
       const key = date.toISOString().slice(0, 7);
-      const month = volumeByMonth.get(key);
+      const monthEntries = monthlyVolume.filter((entry) => entry._id.month === key);
       return {
         key,
         label: new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' }).format(date),
-        amount: month?.amount || 0,
-        orders: month?.orders || 0,
+        amountsByCurrency: monthEntries.map((entry) => ({ currency: entry._id.currency, amount: entry.amount })),
+        orders: monthEntries.reduce((total, entry) => total + entry.orders, 0),
       };
     });
 
@@ -68,7 +75,7 @@ export async function GET(request) {
     return NextResponse.json({
       data: {
         revenue: {
-          grossVolume: paidVolume[0]?.amount || 0,
+          grossVolumeByCurrency: paidVolume.map((entry) => ({ currency: entry._id, amount: entry.amount })),
           monthly,
         },
         users: {

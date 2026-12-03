@@ -22,7 +22,7 @@ Vendo is a digital-goods marketplace built with Next.js. Buyers can discover and
 ### Buyers
 
 - Browse the marketplace and view product details, images, and demo media.
-- Save favorites, add products to the cart, and purchase through Stripe Checkout.
+- Save favorites, add products to the cart, and purchase through Razorpay Checkout.
 - View purchases, access downloads, and submit reviews for paid purchases.
 - Customize the site appearance with day/night modes and a user-defined color palette.
 
@@ -50,7 +50,7 @@ Vendo is a digital-goods marketplace built with Next.js. Buyers can discover and
 - Next.js App Router, React, and JavaScript
 - Custom CSS
 - MongoDB with Mongoose
-- Stripe Checkout and webhooks
+- Razorpay Checkout and payment webhooks
 - Cloudinary uploads for product packages and media
 - Redux Toolkit for shared client-side state
 
@@ -62,7 +62,7 @@ Vendo is a digital-goods marketplace built with Next.js. Buyers can discover and
 - npm
 - A MongoDB database
 - A Cloudinary account to enable product uploads
-- A Stripe account to enable checkout
+- A Razorpay account to enable checkout
 
 ### Install and configure
 
@@ -73,7 +73,7 @@ Vendo is a digital-goods marketplace built with Next.js. Buyers can discover and
    ```
 
 2. Create `.env.local` in the project root using `.env.example` as a template. If `.env.local` already exists, edit it and preserve any settings you need.
-3. Replace the template values with your own MongoDB, Stripe, and Cloudinary configuration. See [Environment variables](#environment-variables).
+3. Replace the template values with your own MongoDB, Razorpay, and Cloudinary configuration. See [Environment variables](#environment-variables).
 4. Start the development server:
 
    ```bash
@@ -89,12 +89,13 @@ Restart the development server after changing environment variables.
 | Variable | Required for | Description |
 | --- | --- | --- |
 | `MONGODB_URI` | Accounts and marketplace data | MongoDB connection string. |
-| `STRIPE_SECRET_KEY` | Checkout | Stripe secret API key. Use a test-mode key for local development. |
-| `STRIPE_WEBHOOK_SECRET` | Payment confirmation | Signing secret for the Stripe webhook endpoint. |
+| `RAZORPAY_KEY_ID` | Checkout | Razorpay API key ID. Use a test-mode key for local development. |
+| `RAZORPAY_KEY_SECRET` | Checkout and signature verification | Razorpay API key secret. Keep this server-side. |
+| `RAZORPAY_WEBHOOK_SECRET` | Payment confirmation | Secret configured for the Razorpay webhook endpoint. |
 | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Product uploads | Cloudinary cloud name. This value is used in the browser. |
 | `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Product uploads | Cloudinary unsigned upload preset. Configure the preset's allowed formats and limits in Cloudinary. |
 
-Use the placeholders in `.env.example` only as a template. Do not commit `.env.local`, database credentials, Stripe secrets, or other private credentials. Variables prefixed with `NEXT_PUBLIC_` are exposed to the browser and must not contain secrets.
+Use the placeholders in `.env.example` only as a template. Do not commit `.env.local`, database credentials, Razorpay secrets, or other private credentials. Variables prefixed with `NEXT_PUBLIC_` are exposed to the browser and must not contain secrets.
 
 ## Database and sample products
 
@@ -112,21 +113,24 @@ Registration creates buyer or seller accounts only. To enable the administrator 
 
 ## Payments and uploads
 
-### Stripe
+### Razorpay
 
-Checkout creates a Stripe Checkout session for a buyer. The app updates the order after receiving a verified `checkout.session.completed` webhook; expired sessions are marked failed.
+Checkout creates an INR Razorpay order for a buyer. Razorpay Checkout collects payment details; the server verifies the checkout signature and payment status before marking an order paid. The `payment.captured` webhook provides a second, idempotent confirmation path.
 
 For local development:
 
-1. Set `STRIPE_SECRET_KEY` to a Stripe test-mode secret key.
+1. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` to test-mode API credentials.
 2. Start the app with `npm run dev`.
-3. In another terminal, run the Stripe CLI:
+3. In the Razorpay Dashboard, create a webhook pointing to a publicly reachable URL ending in `/api/razorpay/webhook` and subscribe to `payment.captured`. For local testing, expose the local app through a secure tunnel.
+4. Set the webhook signing secret as `RAZORPAY_WEBHOOK_SECRET`, then restart the app.
 
-   ```bash
-   stripe listen --forward-to localhost:3000/api/stripe/webhook
-   ```
+Before enabling INR checkout on an existing catalog, back up MongoDB and run this one-time, idempotent migration against the intended database:
 
-4. Copy the webhook signing secret printed by the CLI into `STRIPE_WEBHOOK_SECRET`, then restart the app.
+```bash
+npm run db:prices:usd-to-inr
+```
+
+It converts existing USD product prices to INR at ₹92 per USD and skips products already marked INR. Historical order amounts keep their original currency.
 
 ### Cloudinary
 
@@ -173,7 +177,7 @@ vendo-marketplace/
 │   │   ├── products/
 │   │   ├── reviews/
 │   │   ├── seller/
-│   │   ├── stripe/
+│   │   ├── razorpay/
 │   │   └── users/
 │   ├── buyer/
 │   │   ├── downloads/
@@ -225,8 +229,10 @@ vendo-marketplace/
 │   ├── redux/
 │   │   └── store.js
 │   ├── store.js
-│   └── stripe.js
+│   ├── currency.js
+│   └── razorpay.js
 ├── scripts/
+│   ├── convert-usd-prices-to-inr.js
 │   └── seed-products.js
 ├── .github/
 │   └── copilot-instructions.md
@@ -249,8 +255,9 @@ For Render or another host:
 1. Configure all required environment variables in the host's secret/environment settings. Do not add secret values to `render.yaml` or source control.
 2. Ensure the MongoDB deployment permits connections from the application host, using the narrowest practical network allowlist.
 3. Deploy the application and note its public URL.
-4. In Stripe, register `<your-app-url>/api/stripe/webhook` as a webhook endpoint for `checkout.session.completed` and `checkout.session.expired`.
-5. Set the webhook endpoint's signing secret as `STRIPE_WEBHOOK_SECRET` in the host, then redeploy or restart the service.
+4. Back up MongoDB and run `npm run db:prices:usd-to-inr` once before enabling INR checkout.
+5. In Razorpay, configure `<your-app-url>/api/razorpay/webhook` for the `payment.captured` event.
+6. Set the live Razorpay key ID, key secret, and webhook secret in the host environment, then redeploy.
 
 Build and run locally in production mode with:
 

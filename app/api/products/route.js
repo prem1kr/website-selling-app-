@@ -46,15 +46,35 @@ export async function GET(request) {
     if (products.length > 0) {
       const performance = await Order.aggregate([
         { $match: { status: 'paid', productId: { $in: products.map((product) => product._id) } } },
-        { $group: { _id: '$productId', sales: { $sum: 1 }, revenue: { $sum: '$amount' } } },
+        {
+          $group: {
+            _id: {
+              productId: '$productId',
+              currency: { $toUpper: { $ifNull: ['$currency', 'USD'] } },
+            },
+            sales: { $sum: 1 },
+            revenue: { $sum: '$amount' },
+          },
+        },
       ]);
-      const performanceByProduct = new Map(performance.map((entry) => [String(entry._id), entry]));
+      const performanceByProduct = new Map();
+      for (const entry of performance) {
+        const productId = String(entry._id.productId);
+        performanceByProduct.set(productId, [...(performanceByProduct.get(productId) || []), entry]);
+      }
       data = products.map((product) => {
-        const stats = performanceByProduct.get(String(product._id));
+        const stats = performanceByProduct.get(String(product._id)) || [];
+        const revenueByCurrency = stats.map((entry) => ({
+          currency: entry._id.currency,
+          amount: entry.revenue,
+        }));
         return {
           ...serializeProduct(product),
-          sales: stats?.sales || 0,
-          ...(mine ? { revenue: stats?.revenue || 0 } : {}),
+          sales: stats.reduce((total, entry) => total + entry.sales, 0),
+          ...(mine ? {
+            revenue: revenueByCurrency.find((entry) => entry.currency === product.currency)?.amount || 0,
+            revenueByCurrency,
+          } : {}),
         };
       });
     } else {
@@ -100,6 +120,7 @@ export async function POST(request) {
       badge: String(body.badge || '').trim().slice(0, 40),
       version: String(body.version || '1.0.0').trim().slice(0, 40),
       fileSize: String(body.fileSize || '').trim().slice(0, 40),
+      currency: 'INR',
       demoUrl: String(body.demoUrl || '').trim().slice(0, 500),
       sourceFile: String(body.sourceFile || '').trim().slice(0, 2000),
       productImage: String(body.productImage || '').trim().slice(0, 2000),

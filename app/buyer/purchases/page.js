@@ -11,6 +11,7 @@ import {
   setListFilterField,
   submitBuyerReview,
 } from '../../../lib/features/buyer/buyerSlice';
+import { formatCurrency, formatCurrencyGroups, groupAmountsByCurrency } from '../../../lib/currency';
 
 export default function BuyerPurchases() {
   const dispatch = useDispatch();
@@ -24,7 +25,7 @@ export default function BuyerPurchases() {
   }, [dispatch]);
 
   const paidOrders=orders.filter(order=>order.status==='paid');
-  const totalSpent=paidOrders.reduce((sum,order)=>sum+order.amount,0);
+  const totalSpent=groupAmountsByCurrency(paidOrders);
   const reviewsByOrder=new Map(reviews.map(review=>[review.orderId,review]));
 
   function openReview(order) {
@@ -40,14 +41,14 @@ export default function BuyerPurchases() {
   return (
     <section className="dashboard-main">
       <header className="dashboard-header"><div><p>ORDER HISTORY</p><h1>Purchases</h1></div></header>
-      <section className="buyer-stats purchase-stats"><article><span>▣</span><div><p>Total purchases</p><h2>{paidOrders.length}</h2></div></article><article><span>$</span><div><p>Total spent</p><h2>${totalSpent.toFixed(2)}</h2></div></article><article><span>↗</span><div><p>Latest purchase</p><h2>{paidOrders[0]?`$${paidOrders[0].amount.toFixed(2)}`:'—'}</h2></div></article></section>
+      <section className="buyer-stats purchase-stats"><article><span>▣</span><div><p>Total purchases</p><h2>{paidOrders.length}</h2></div></article><article><span>Σ</span><div><p>Total spent</p><h2>{formatCurrencyGroups(totalSpent)||formatCurrency(0)}</h2></div></article><article><span>↗</span><div><p>Latest purchase</p><h2>{paidOrders[0]?formatCurrency(paidOrders[0].amount,paidOrders[0].currency):'—'}</h2></div></article></section>
       {purchasesError&&<p className="empty-state" role="alert">{purchasesError}</p>}
       <section className="panel management-table">
         <FilterToolbar placeholder="Search purchases..." rowSelector=".buyer-purchase-row" searchLabel="Search purchases" options={["Paid","Pending","Failed"]} optionLabel="All purchases" query={filter.query} filter={filter.filter} refreshKey={`${purchasesStatus}:${orders.length}`} onQueryChange={(value) => dispatch(setListFilterField({ list: 'purchases', field: 'query', value }))} onFilterChange={(value) => dispatch(setListFilterField({ list: 'purchases', field: 'filter', value }))} />
         <div className="buyer-purchase-head"><span>Product</span><span>Seller</span><span>Order date</span><span>Amount</span><span>Status</span><span>Review</span></div>
         {orders.map((order,i)=>{
           const review=reviewsByOrder.get(order.id);
-          return <div className="buyer-purchase-row" key={order.id}><span className="product-name"><span className={`table-thumb buyer-purchase-thumb preview-${(i%3)+1}`}>{order.productImage&&<img src={order.productImage} alt={`${order.product} preview`} />}</span><b>{order.product}<small>#{order.id.slice(-8).toUpperCase()}</small></b></span><span>Marketplace seller</span><span>{new Date(order.createdAt).toLocaleDateString()}</span><strong>${order.amount.toFixed(2)}</strong><span className={order.status==='paid'?'status':order.status==='failed'?'status suspended':'status review'}>{order.status}</span><span>{order.status==='paid'?<button className="review-action" onClick={()=>openReview(order)}>{review?`★ ${review.rating} · ${review.status==='Hidden'?'Hidden · Edit':'Edit'}`:'Write review'}</button>:'—'}</span></div>;
+          return <div className="buyer-purchase-row" key={order.id}><span className="product-name"><span className={`table-thumb buyer-purchase-thumb preview-${(i%3)+1}`}>{order.productImage&&<img src={order.productImage} alt={`${order.product} preview`} />}</span><b>{order.product}<small>#{order.id.slice(-8).toUpperCase()}</small></b></span><span>Marketplace seller</span><span>{new Date(order.createdAt).toLocaleDateString()}</span><strong>{formatCurrency(order.amount,order.currency)}</strong><span className={order.status==='paid'?'status':order.status==='failed'?'status suspended':'status review'}>{order.status}</span><span>{order.status==='paid'?<button className="review-action" onClick={()=>openReview(order)}>{review?`★ ${review.rating} · ${review.status==='Hidden'?'Hidden · Edit':'Edit'}`:'Write review'}</button>:'—'}</span></div>;
         })}
         {purchasesStatus==='loading'&&<p className="empty-state">Loading purchases…</p>}
         {!purchasesError&&purchasesStatus==='succeeded'&&orders.length===0&&<p className="empty-state">No purchases yet.</p>}
