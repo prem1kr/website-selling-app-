@@ -7,6 +7,7 @@
         "dev": "next dev",
         "build": "next build",
         "start": "next start",
+        "test": "node --test",
         "db:seed": "node scripts/seed-products.js",
         "db:prices:usd-to-inr": "node scripts/convert-usd-prices-to-inr.js"
     },

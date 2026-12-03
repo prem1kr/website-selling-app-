@@ -31,14 +31,14 @@ Vendo is a digital-goods marketplace built with Next.js. Buyers can discover and
 - Submit products with a source package, product image, and optional demo video.
 - Manage listings, orders, sales performance, and reviews.
 - Reply to product reviews and flag reviews for administrator attention.
-- View sales-based payout summaries.
+- View commission-adjusted earnings and request eligible seller payouts.
 
 ### Administrators
 
 - Review and manage product submissions, marketplace users, sellers, and reviews.
-- View marketplace order and payout summaries.
+- Link Razorpay Route accounts, review seller payout requests, and release Test Mode transfers.
 - Save marketplace contact details and control new seller approvals, product moderation, and buyer downloads.
-- Commission and payout schedule are configurable, but automated seller payouts, email notifications, and additional security controls are not enabled.
+- Configure commission and payout eligibility schedules. Email notifications and additional security controls are not enabled.
 
 ### Shared platform
 
@@ -123,8 +123,16 @@ For local development:
 
 1. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` to test-mode API credentials.
 2. Start the app with `npm run dev`.
-3. In the Razorpay Dashboard, create a webhook pointing to a publicly reachable URL ending in `/api/razorpay/webhook` and subscribe to `payment.captured`. For local testing, expose the local app through a secure tunnel.
+3. In the Razorpay Dashboard, create a webhook pointing to a publicly reachable URL ending in `/api/razorpay/webhook` and subscribe to `payment.captured`, `transfer.processed`, `transfer.failed`, `transfer.reversed`, and `transfer.partially_reversed`. For local testing, expose the local app through a secure tunnel.
 4. Set the webhook signing secret as `RAZORPAY_WEBHOOK_SECRET`, then restart the app.
+
+### Seller payouts with Razorpay Route
+
+Razorpay Route must be enabled for the platform account. See Razorpay's guides for [Linked Accounts](https://razorpay.com/docs/payments/route/linked-account) and [transfers](https://razorpay.com/docs/payments/route/transfer-funds-to-linked-accounts). Create and activate each seller as a Route Linked Account in the Razorpay Dashboard. Use the same email address as the seller's marketplace account, wait for Razorpay's 24-hour Linked Account cooling period, then enter its `acc_...` ID under **Admin → Payouts**. The app verifies the account type and email and stores only the linked-account ID; sellers must provide bank and KYC information directly to Razorpay.
+
+Commission and the selected payout schedule are snapshotted when a sale is paid. The schedule makes each new sale requestable after 7 days, 14 days, or one calendar month. Historical sales are intentionally excluded because they predate the commission agreement. Sellers request eligible sales individually, and an administrator must approve each request.
+
+The displayed seller share is an estimate before gateway costs. At release, the transfer is calculated as sale amount minus platform commission, Razorpay fee, and tax. The app waits until Razorpay returns the settled fee and tax, and it does not mark a transfer complete until Razorpay's webhook confirms processing. Live Route transfers are fail-closed; the current implementation only initiates transfers when `RAZORPAY_KEY_ID` is a Test Mode key (`rzp_test_...`).
 
 Existing USD product prices and order totals are converted to INR at runtime using the agreed ₹92 per USD rate, so legacy listings can be displayed and purchased without first migrating the database. To persist the product-price conversion in MongoDB, back up the database and optionally run this one-time, idempotent migration:
 
@@ -258,8 +266,8 @@ For Render or another host:
 2. Ensure the MongoDB deployment permits connections from the application host, using the narrowest practical network allowlist.
 3. Deploy the application and note its public URL.
 4. Optionally back up MongoDB and run `npm run db:prices:usd-to-inr` to persist legacy product-price conversions.
-5. In Razorpay, configure `<your-app-url>/api/razorpay/webhook` for the `payment.captured` event.
-6. Set the live Razorpay key ID, key secret, and webhook secret in the host environment, then redeploy.
+5. In Razorpay, configure `<your-app-url>/api/razorpay/webhook` for the payment and transfer events listed above.
+6. Set the live Razorpay key ID, key secret, and webhook secret in the host environment, then redeploy. Live checkout can be enabled, but Route transfers remain disabled by the Test Mode guard.
 
 Build and run locally in production mode with:
 

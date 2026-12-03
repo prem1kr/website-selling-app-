@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
+import mongoose from 'mongoose';
 import connectToDatabase from '../../../../lib/db/mongoose';
 import Order from '../../../../lib/db/models/Order';
+import Payout from '../../../../lib/db/models/Payout';
 import markRazorpayOrderPaid from '../../../../lib/db/mark-razorpay-order-paid';
 import { verifyHmacSignature } from '../../../../lib/razorpay';
 
@@ -37,6 +39,57 @@ export async function POST(request) {
         return NextResponse.json({ error: 'Captured payment does not match the order.' }, { status: 400 });
       }
       await markRazorpayOrderPaid(payment.order_id, payment.id);
+    } else if (['transfer.processed', 'transfer.failed', 'transfer.reversed', 'transfer.partially_reversed'].includes(event.event)) {
+      const transfer = event.payload?.transfer?.entity;
+      if (!transfer?.id) {
+        return NextResponse.json({ error: 'Razorpay transfer event is incomplete.' }, { status: 400 });
+      }
+
+      await connectToDatabase();
+      const payoutId = transfer.notes?.payoutId;
+      const payout = mongoose.Types.ObjectId.isValid(payoutId)
+        ? await Payout.findById(payoutId)
+        : await Payout.findOne({ razorpayTransferId: transfer.id });
+      if (!payout) return NextResponse.json({ received: true });
+      if (payout.razorpayTransferId && payout.razorpayTransferId !== transfer.id) {
+        return NextResponse.json({ error: 'Transfer event does not match the payout record.' }, { status: 409 });
+      }
+
+      const status = {
+        'transfer.processed': 'processed',
+        'transfer.failed': 'failed',
+        'transfer.reversed': 'reversed',
+        'transfer.partially_reversed': 'partially_reversed',
+      }[event.event];
+      const allowedStatuses = ['reversed', 'partially_reversed'].includes(status)
+        ? ['processing', 'pending', 'processed', 'needs_review']
+        : ['processing', 'pending', 'needs_review'];
+      const payoutChanges = {
+        status,
+        razorpayTransferId: transfer.id,
+        error: transfer.error?.description || '',
+      };
+      if (status === 'processed') payoutChanges.processedAt = new Date();
+      const update = await Payout.updateOne(
+        {
+          _id: payout._id,
+          status: { $in: allowedStatuses },
+          ...(payout.razorpayTransferId ? { razorpayTransferId: transfer.id } : {}),
+        },
+        { $set: payoutChanges },
+      );
+      if (update.matchedCount) {
+        await Order.updateOne(
+          { _id: payout.orderId, payoutId: payout._id },
+          {
+            $set: {
+              payoutStatus: status,
+              razorpayTransferId: transfer.id,
+              razorpayTransferStatus: transfer.status || status,
+            },
+          },
+        );
+      }
     }
     return NextResponse.json({ received: true });
   } catch (error) {

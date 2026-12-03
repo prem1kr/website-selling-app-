@@ -91,7 +91,7 @@ export default function AdminSettings() {
                   <label>Platform commission (%)<input type="number" min="0" max="100" step="0.01" value={settings.commission} onChange={setField('commission')} required /></label>
                   <label>Payout schedule<select value={settings.payoutSchedule} onChange={setField('payoutSchedule')}><option>Weekly</option><option>Every 2 weeks</option><option>Monthly</option></select></label>
                 </div>
-                <p className="empty-state">Commission and schedule are saved for future settlements. Automated seller payouts are not currently enabled.</p>
+                <p className="empty-state">These settings apply when new sales are paid. Sellers can request eligible earnings after the selected schedule; an administrator must review and release each Route transfer. Gateway fees and tax are deducted from the seller share. Historical sales are not included.</p>
               </section>
             )}
           </div>

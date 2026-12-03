@@ -1,21 +1,29 @@
 import { NextResponse } from 'next/server';
+import mongoose from 'mongoose';
 import connectToDatabase from '../../../../lib/db/mongoose';
 import { getCurrentUser, hasRole } from '../../../../lib/auth/session';
 import Order from '../../../../lib/db/models/Order';
+import Payout from '../../../../lib/db/models/Payout';
 import User from '../../../../lib/db/models/User';
+import { razorpayRequest } from '../../../../lib/razorpay';
+
+async function requireAdministrator(request) {
+  const user = await getCurrentUser(request);
+  return hasRole(user, ['admin'])
+    ? { user }
+    : { response: NextResponse.json(
+      { error: 'Administrator access required.' },
+      { status: user ? 403 : 401 },
+    ) };
+}
 
 export async function GET(request) {
   try {
     await connectToDatabase();
-    const user = await getCurrentUser(request);
-    if (!hasRole(user, ['admin'])) {
-      return NextResponse.json(
-        { error: 'Administrator access required.' },
-        { status: user ? 403 : 401 },
-      );
-    }
+    const auth = await requireAdministrator(request);
+    if (auth.response) return auth.response;
 
-    const [activityByCurrency, activeSellerCount] = await Promise.all([
+    const [activityByCurrency, sellerUsers, activeSellerCount, payoutRecords] = await Promise.all([
       Order.aggregate([
         { $match: { sellerId: { $ne: null } } },
         {
@@ -24,18 +32,10 @@ export async function GET(request) {
               sellerId: '$sellerId',
               currency: { $toUpper: { $ifNull: ['$currency', 'USD'] } },
             },
-            paidSales: {
-              $sum: { $cond: [{ $eq: ['$status', 'paid'] }, '$amount', 0] },
-            },
-            paidOrders: {
-              $sum: { $cond: [{ $eq: ['$status', 'paid'] }, 1, 0] },
-            },
-            pendingCheckout: {
-              $sum: { $cond: [{ $eq: ['$status', 'pending'] }, '$amount', 0] },
-            },
-            pendingOrders: {
-              $sum: { $cond: [{ $eq: ['$status', 'pending'] }, 1, 0] },
-            },
+            paidSales: { $sum: { $cond: [{ $eq: ['$status', 'paid'] }, '$amount', 0] } },
+            paidOrders: { $sum: { $cond: [{ $eq: ['$status', 'paid'] }, 1, 0] } },
+            pendingCheckout: { $sum: { $cond: [{ $eq: ['$status', 'pending'] }, '$amount', 0] } },
+            pendingOrders: { $sum: { $cond: [{ $eq: ['$status', 'pending'] }, 1, 0] } },
           },
         },
         {
@@ -69,28 +69,46 @@ export async function GET(request) {
         },
         { $sort: { sellerName: 1, currency: 1 } },
       ]),
+      User.find({ role: 'seller' })
+        .sort({ displayName: 1, name: 1 })
+        .select('name displayName email isActive razorpayLinkedAccountId razorpayLinkedAccountStatus')
+        .lean(),
       User.countDocuments({ role: 'seller', isActive: true }),
+      Payout.find({})
+        .sort({ requestedAt: -1 })
+        .limit(200)
+        .populate('sellerId', 'name displayName email')
+        .lean(),
     ]);
 
-    const sellersById = new Map();
-    for (const activity of activityByCurrency) {
-      const seller = sellersById.get(activity.sellerId) || {
-        sellerId: activity.sellerId,
-        sellerName: activity.sellerName,
-        email: activity.email,
-        isActive: activity.isActive,
+    const sellersById = new Map(sellerUsers.map((seller) => {
+      const sellerId = String(seller._id);
+      return [sellerId, {
+        sellerId,
+        sellerName: seller.displayName || seller.name,
+        email: seller.email,
+        isActive: seller.isActive,
+        linkedAccountStatus: seller.razorpayLinkedAccountStatus || '',
+        linkedAccountMasked: seller.razorpayLinkedAccountId
+          ? `...${seller.razorpayLinkedAccountId.slice(-4)}`
+          : '',
         paidSalesByCurrency: [],
         pendingCheckoutByCurrency: [],
         paidOrders: 0,
         pendingOrders: 0,
-      };
+      }];
+    }));
+
+    for (const activity of activityByCurrency) {
+      const seller = sellersById.get(activity.sellerId);
+      if (!seller) continue;
       seller.paidSalesByCurrency.push({ currency: activity.currency, amount: activity.paidSales });
       seller.pendingCheckoutByCurrency.push({ currency: activity.currency, amount: activity.pendingCheckout });
       seller.paidOrders += activity.paidOrders;
       seller.pendingOrders += activity.pendingOrders;
-      sellersById.set(activity.sellerId, seller);
     }
-    const sellerActivity = Array.from(sellersById.values());
+
+    const sellers = Array.from(sellersById.values());
     const paidSalesByCurrency = activityByCurrency.map((activity) => ({
       currency: activity.currency,
       amount: activity.paidSales,
@@ -104,12 +122,79 @@ export async function GET(request) {
       pendingCheckoutByCurrency,
       paidOrders: activityByCurrency.reduce((total, seller) => total + seller.paidOrders, 0),
       pendingOrders: activityByCurrency.reduce((total, seller) => total + seller.pendingOrders, 0),
-      sellersWithPaidSales: sellerActivity.filter((seller) => seller.paidOrders > 0).length,
+      sellersWithPaidSales: sellers.filter((seller) => seller.paidOrders > 0).length,
+      activeSellerCount,
     };
 
-    return NextResponse.json({ data: { summary: { ...summary, activeSellerCount }, sellers: sellerActivity } });
+    return NextResponse.json({
+      data: {
+        summary,
+        sellers,
+        payouts: payoutRecords.map((payout) => ({
+          id: String(payout._id),
+          sellerName: payout.sellerId?.displayName || payout.sellerId?.name || 'Seller',
+          email: payout.sellerId?.email || '',
+          productTitle: payout.productTitle,
+          grossAmount: payout.grossAmount,
+          commissionRate: payout.commissionRate,
+          commissionAmount: payout.commissionAmount,
+          estimatedAmount: payout.estimatedAmount,
+          amount: payout.amount,
+          feeAmount: payout.feeAmount,
+          taxAmount: payout.taxAmount,
+          currency: payout.currency,
+          status: payout.status,
+          error: payout.error,
+          requestedAt: payout.requestedAt,
+          processedAt: payout.processedAt,
+          transferId: payout.razorpayTransferId,
+        })),
+      },
+    });
   } catch (error) {
     console.error('Admin payout overview failed:', error);
-    return NextResponse.json({ error: 'Unable to load seller payment activity.' }, { status: 500 });
+    return NextResponse.json({ error: 'Unable to load seller payouts.' }, { status: 500 });
+  }
+}
+
+export async function PUT(request) {
+  try {
+    await connectToDatabase();
+    const auth = await requireAdministrator(request);
+    if (auth.response) return auth.response;
+
+    const { sellerId, linkedAccountId } = await request.json();
+    if (!mongoose.Types.ObjectId.isValid(sellerId) || typeof linkedAccountId !== 'string' || !/^acc_[A-Za-z0-9]+$/.test(linkedAccountId)) {
+      return NextResponse.json({ error: 'Enter a valid Razorpay Route linked-account ID and seller.' }, { status: 400 });
+    }
+
+    const seller = await User.findOne({ _id: sellerId, role: 'seller' });
+    if (!seller) return NextResponse.json({ error: 'Seller account not found.' }, { status: 404 });
+
+    const account = await razorpayRequest(`v2/accounts/${linkedAccountId}`);
+    if (account.type !== 'route') {
+      return NextResponse.json({ error: 'The Razorpay account is not a Route linked account.' }, { status: 400 });
+    }
+    if (account.id !== linkedAccountId) {
+      return NextResponse.json({ error: 'Razorpay returned a different linked-account ID.' }, { status: 400 });
+    }
+    if (String(account.email || '').trim().toLowerCase() !== seller.email.toLowerCase()) {
+      return NextResponse.json({ error: 'The linked account email must match the seller’s marketplace email.' }, { status: 400 });
+    }
+
+    seller.razorpayLinkedAccountId = account.id;
+    seller.razorpayLinkedAccountStatus = account.status || 'unknown';
+    await seller.save();
+    return NextResponse.json({
+      data: {
+        sellerId: String(seller._id),
+        linkedAccountStatus: seller.razorpayLinkedAccountStatus,
+        linkedAccountMasked: `...${account.id.slice(-4)}`,
+      },
+    });
+  } catch (error) {
+    console.error('Razorpay linked-account association failed:', error);
+    const status = error.statusCode === 404 ? 404 : error.statusCode && error.statusCode < 500 ? 400 : 502;
+    return NextResponse.json({ error: error.message || 'Unable to verify this Razorpay linked account.' }, { status });
   }
 }
