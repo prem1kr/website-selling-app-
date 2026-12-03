@@ -4,6 +4,7 @@ import connectToDatabase from '../../../../lib/db/mongoose';
 import Product from '../../../../lib/db/models/Product';
 import { getCurrentUser, hasRole } from '../../../../lib/auth/session';
 import { serializeProduct } from '../../../../lib/db/serializers';
+import { getPlatformSettings } from '../../../../lib/db/platform-settings';
 
 async function findAccessibleProduct(id, user) {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
@@ -21,7 +22,9 @@ export async function GET(request, { params }) {
     const user = await getCurrentUser(request);
     const product = await findAccessibleProduct(id, user);
     if (!product) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
-    return NextResponse.json({ data: serializeProduct(product) });
+    const canManageProduct = hasRole(user, ['admin'])
+      || (user?.role === 'seller' && String(product.sellerId) === String(user._id));
+    return NextResponse.json({ data: serializeProduct(product, { includeSourceFile: canManageProduct }) });
   } catch (error) {
     console.error('Product lookup failed:', error);
     return NextResponse.json({ error: 'Unable to load product.' }, { status: 500 });
@@ -46,6 +49,7 @@ export async function PATCH(request, { params }) {
     }
 
     const body = await request.json();
+    const settings = await getPlatformSettings();
     for (const field of ['title', 'category', 'description', 'badge', 'version', 'fileSize', 'demoUrl', 'sourceFile', 'productImage', 'demoVideo']) {
       if (body[field] !== undefined) product[field] = String(body[field]).trim();
     }
@@ -62,12 +66,17 @@ export async function PATCH(request, { params }) {
     }
     if (user.role === 'admin' && ['Draft', 'Review', 'Published', 'Rejected'].includes(body.status)) {
       product.status = body.status;
-    } else if (user.role === 'seller' && ['Draft', 'Review'].includes(body.status)) {
-      product.status = body.status;
+    } else if (user.role === 'seller' && ['Draft', 'Review', 'Published'].includes(body.status)) {
+      if (body.status === 'Published' && product.status !== 'Published' && (settings.productModeration || user.sellerApproved === false)) {
+        return NextResponse.json({ error: 'Administrator approval is required before this product can be published.' }, { status: 403 });
+      }
+      product.status = body.status === 'Draft'
+        ? 'Draft'
+        : !settings.productModeration && user.sellerApproved !== false ? 'Published' : 'Review';
     }
     product.lastUpdated = new Date().toLocaleDateString();
     await product.save();
-    return NextResponse.json({ data: serializeProduct(product) });
+    return NextResponse.json({ data: serializeProduct(product, { includeSourceFile: true }) });
   } catch (error) {
     console.error('Product update failed:', error);
     return NextResponse.json({ error: 'Unable to update product.' }, { status: 500 });

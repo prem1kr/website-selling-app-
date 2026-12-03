@@ -4,6 +4,7 @@ import Product from '../../../lib/db/models/Product';
 import Order from '../../../lib/db/models/Order';
 import { getCurrentUser, hasRole } from '../../../lib/auth/session';
 import { serializeProduct } from '../../../lib/db/serializers';
+import { getPlatformSettings } from '../../../lib/db/platform-settings';
 
 function cleanList(value) {
   return Array.isArray(value) ? value.map((item) => String(item).trim()).filter(Boolean).slice(0, 100) : [];
@@ -69,7 +70,7 @@ export async function GET(request) {
           amount: entry.revenue,
         }));
         return {
-          ...serializeProduct(product),
+          ...serializeProduct(product, { includeSourceFile: mine }),
           sales: stats.reduce((total, entry) => total + entry.sales, 0),
           ...(mine ? {
             revenue: revenueByCurrency.find((entry) => entry.currency === product.currency)?.amount || 0,
@@ -105,9 +106,11 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Title, category, description, and a valid price are required.' }, { status: 400 });
     }
 
+    const settings = await getPlatformSettings();
+    const sellerCanPublish = user.role === 'admin' || (user.sellerApproved !== false && !settings.productModeration);
     const status = user.role === 'admin' && ['Draft', 'Review', 'Published'].includes(body.status)
       ? body.status
-      : body.status === 'Draft' ? 'Draft' : 'Review';
+      : body.status === 'Draft' ? 'Draft' : sellerCanPublish ? 'Published' : 'Review';
 
     const product = await Product.create({
       sellerId: user.role === 'seller' ? user._id : null,
@@ -131,7 +134,7 @@ export async function POST(request) {
       lastUpdated: new Date().toLocaleDateString(),
     });
 
-    return NextResponse.json({ data: serializeProduct(product) }, { status: 201 });
+    return NextResponse.json({ data: serializeProduct(product, { includeSourceFile: true }) }, { status: 201 });
   } catch (error) {
     console.error('Product creation failed:', error);
     return NextResponse.json({ error: 'Unable to create product.' }, { status: 500 });

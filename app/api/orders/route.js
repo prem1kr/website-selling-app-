@@ -3,6 +3,7 @@ import connectToDatabase from '../../../lib/db/mongoose';
 import Order from '../../../lib/db/models/Order';
 import Product from '../../../lib/db/models/Product';
 import { getCurrentUser, hasRole } from '../../../lib/auth/session';
+import { getPlatformSettings } from '../../../lib/db/platform-settings';
 
 export async function GET(request) {
   try {
@@ -25,6 +26,7 @@ export async function GET(request) {
       if (!hasRole(user, ['buyer'])) return NextResponse.json({ error: 'Buyer access required.' }, { status: 403 });
       filter.status = 'paid';
     }
+    const downloadsEnabled = downloads ? (await getPlatformSettings()).buyerDownloads : true;
 
     const orders = await Order.find(filter).populate('buyerId', 'name email').sort({ createdAt: -1 }).limit(200).lean();
     const products = await Product.find({ _id: { $in: orders.map((order) => order.productId) } }).select('sourceFile productImage version fileSize').lean();
@@ -42,7 +44,10 @@ export async function GET(request) {
         createdAt: order.createdAt,
         buyer: order.buyerId?.name || '',
         buyerEmail: order.buyerId?.email || '',
-        ...(downloads ? { download: product || null } : {}),
+        ...(downloads ? {
+          download: downloadsEnabled ? product || null : null,
+          downloadsEnabled,
+        } : {}),
       };
     });
     return NextResponse.json({ data });

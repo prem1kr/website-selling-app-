@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import connectToDatabase from '../../../../lib/db/mongoose';
 import User from '../../../../lib/db/models/User';
 import { publicUser, startSession } from '../../../../lib/auth/session';
+import { getPlatformSettings } from '../../../../lib/db/platform-settings';
 
 export async function POST(request) {
   const body = await request.json();
@@ -24,7 +25,9 @@ export async function POST(request) {
   try {
     await connectToDatabase();
     const passwordHash = await bcrypt.hash(password, 12);
-    const user = await User.create({ name, email, passwordHash, role, displayName: name });
+    const settings = await getPlatformSettings();
+    const sellerApproved = role !== 'seller' || !settings.sellerApproval;
+    const user = await User.create({ name, email, passwordHash, role, displayName: name, sellerApproved });
     const response = NextResponse.json({ user: publicUser(user) }, { status: 201 });
     return startSession(response, user._id);
   } catch (error) {

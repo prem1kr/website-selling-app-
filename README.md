@@ -37,6 +37,8 @@ Vendo is a digital-goods marketplace built with Next.js. Buyers can discover and
 
 - Review and manage product submissions, marketplace users, sellers, and reviews.
 - View marketplace order and payout summaries.
+- Save marketplace contact details and control new seller approvals, product moderation, and buyer downloads.
+- Commission and payout schedule are configurable, but automated seller payouts, email notifications, and additional security controls are not enabled.
 
 ### Shared platform
 

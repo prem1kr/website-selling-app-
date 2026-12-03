@@ -4,6 +4,7 @@ import connectToDatabase from '../../../../../lib/db/mongoose';
 import Order from '../../../../../lib/db/models/Order';
 import Product from '../../../../../lib/db/models/Product';
 import { getCurrentUser, hasRole } from '../../../../../lib/auth/session';
+import { getPlatformSettings } from '../../../../../lib/db/platform-settings';
 
 export const runtime = 'nodejs';
 
@@ -17,6 +18,10 @@ export async function GET(request, { params }) {
     const user = await getCurrentUser(request);
     if (!hasRole(user, ['buyer'])) {
       return NextResponse.json({ error: 'Buyer sign-in required.' }, { status: user ? 403 : 401 });
+    }
+    const settings = await getPlatformSettings();
+    if (!settings.buyerDownloads) {
+      return NextResponse.json({ error: 'Buyer downloads are currently disabled by the administrator.' }, { status: 403 });
     }
 
     const { id } = await params;

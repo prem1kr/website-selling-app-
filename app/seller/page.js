@@ -15,6 +15,7 @@ export default function SellerDashboard() {
   }, [dispatch]);
 
   const topProducts=[...products].sort((a,b)=>b.sales-a.sales).slice(0,3);
+  const publishedProductCount=products.filter(product=>product.status==='Published').length;
   const monthly=overview?.monthly||[];
   const monthlyRevenue=monthly.map((month)=>({...month,amount:month.amountsByCurrency.reduce((total,item)=>total+convertToInr(item.amount,item.currency),0)}));
   const maxMonthlyRevenue=Math.max(...monthlyRevenue.map(month=>month.amount),0);
@@ -23,10 +24,11 @@ export default function SellerDashboard() {
     <section className="dashboard-main">
       <header className="dashboard-header"><div><p>SELLER STUDIO</p><h1>Good morning, {profile?.name||'Seller'}</h1></div><Link className="primary-action" href="/seller/add-product">＋ Add new product</Link></header>
       {dashboardError&&<p className="empty-state" role="alert">{dashboardError}</p>}
+      {profile?.sellerApproved===false&&<p className="empty-state" role="status">Your seller account is awaiting administrator approval. You can prepare drafts, but products cannot be published yet.</p>}
       <section className="metric-grid">
         <article><p>Total revenue</p><h2>{overview?(formatCurrencyGroups(overview.revenueByCurrency)||formatCurrency(0)):'—'}</h2><span>From paid orders</span></article>
         <article><p>Total sales</p><h2>{overview?overview.sales:'—'}</h2><span>Completed orders</span></article>
-        <article><p>Products</p><h2>{products.length}</h2><span>{products.filter(product=>product.status==='Published').length} published</span></article>
+        <article><p>Published products</p><h2>{dashboardStatus==='succeeded'?publishedProductCount:'—'}</h2><span>{products.length} total listings</span></article>
         <article><p>Pending review</p><h2>{products.filter(product=>product.status==='Review').length}</h2><span>Awaiting approval</span></article>
       </section>
       <section className="dashboard-grid" id="products">
