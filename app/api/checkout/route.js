@@ -5,6 +5,7 @@ import Order from '../../../lib/db/models/Order';
 import Product from '../../../lib/db/models/Product';
 import { getCurrentUser, hasRole } from '../../../lib/auth/session';
 import { getRazorpayCredentials, razorpayRequest, toMinorUnits } from '../../../lib/razorpay';
+import { convertToInr } from '../../../lib/currency';
 
 export async function POST(request) {
   try {
@@ -20,11 +21,9 @@ export async function POST(request) {
     }
     const product = await Product.findOne({ _id: productId, status: 'Published' });
     if (!product) return NextResponse.json({ error: 'Product is unavailable.' }, { status: 404 });
-    if (!Number.isFinite(product.price) || product.price <= 0) {
+    const priceInInr = convertToInr(product.price, product.currency || 'USD');
+    if (priceInInr <= 0) {
       return NextResponse.json({ error: 'Product price must be greater than zero for checkout.' }, { status: 400 });
-    }
-    if (product.currency !== 'INR') {
-      return NextResponse.json({ error: 'This product price has not been converted to INR yet.' }, { status: 409 });
     }
 
     const { keyId } = getRazorpayCredentials();
@@ -34,7 +33,7 @@ export async function POST(request) {
       sellerId: product.sellerId,
       productId: product._id,
       productTitle: product.title,
-      amount: product.price,
+      amount: priceInInr,
       currency: 'INR',
     });
 
@@ -42,7 +41,7 @@ export async function POST(request) {
       const paymentOrder = await razorpayRequest('orders', {
         method: 'POST',
         body: {
-          amount: toMinorUnits(product.price),
+          amount: toMinorUnits(priceInInr),
           currency: 'INR',
           receipt: String(order._id),
           notes: { databaseOrderId: String(order._id) },

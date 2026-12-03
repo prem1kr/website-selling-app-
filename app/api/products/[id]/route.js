@@ -55,6 +55,7 @@ export async function PATCH(request, { params }) {
         return NextResponse.json({ error: 'Price must be a non-negative number.' }, { status: 400 });
       }
       product.price = price;
+      product.currency = 'INR';
     }
     for (const field of ['tech', 'features', 'includes']) {
       if (body[field] !== undefined) product[field] = Array.isArray(body[field]) ? body[field].map(String).slice(0, 100) : [];

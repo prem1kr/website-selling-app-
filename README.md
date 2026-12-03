@@ -124,13 +124,13 @@ For local development:
 3. In the Razorpay Dashboard, create a webhook pointing to a publicly reachable URL ending in `/api/razorpay/webhook` and subscribe to `payment.captured`. For local testing, expose the local app through a secure tunnel.
 4. Set the webhook signing secret as `RAZORPAY_WEBHOOK_SECRET`, then restart the app.
 
-Before enabling INR checkout on an existing catalog, back up MongoDB and run this one-time, idempotent migration against the intended database:
+Existing USD product prices and order totals are converted to INR at runtime using the agreed ₹92 per USD rate, so legacy listings can be displayed and purchased without first migrating the database. To persist the product-price conversion in MongoDB, back up the database and optionally run this one-time, idempotent migration:
 
 ```bash
 npm run db:prices:usd-to-inr
 ```
 
-It converts existing USD product prices to INR at ₹92 per USD and skips products already marked INR. Historical order amounts keep their original currency.
+It converts existing USD product prices to INR and skips products already marked INR. Historical order amounts remain stored in their original currency, while the website displays their totals in INR.
 
 ### Cloudinary
 
@@ -255,7 +255,7 @@ For Render or another host:
 1. Configure all required environment variables in the host's secret/environment settings. Do not add secret values to `render.yaml` or source control.
 2. Ensure the MongoDB deployment permits connections from the application host, using the narrowest practical network allowlist.
 3. Deploy the application and note its public URL.
-4. Back up MongoDB and run `npm run db:prices:usd-to-inr` once before enabling INR checkout.
+4. Optionally back up MongoDB and run `npm run db:prices:usd-to-inr` to persist legacy product-price conversions.
 5. In Razorpay, configure `<your-app-url>/api/razorpay/webhook` for the `payment.captured` event.
 6. Set the live Razorpay key ID, key secret, and webhook secret in the host environment, then redeploy.
 
