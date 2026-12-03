@@ -1,7 +1,10 @@
 import mongoose from 'mongoose';
+import { loadEnvConfig } from '@next/env';
 import connectToDatabase from '../lib/db/mongoose.js';
 import Product from '../lib/db/models/Product.js';
 import { USD_TO_INR_RATE } from '../lib/currency.js';
+
+loadEnvConfig(process.cwd());
 
 try {
   await connectToDatabase();
