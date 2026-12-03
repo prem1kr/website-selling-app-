@@ -13,25 +13,41 @@ export default function AdminPayouts() {
   const [busyAction, setBusyAction] = useState('');
   const [actionError, setActionError] = useState('');
   const [actionNotice, setActionNotice] = useState('');
+  const [verificationResults, setVerificationResults] = useState({});
 
   useEffect(() => {
     if (payoutsStatus === 'idle') dispatch(fetchAdminPayouts());
   }, [dispatch, payoutsStatus]);
 
   async function verifyAccount(seller) {
-    setBusyAction(`link-${seller.sellerId}`);
+    const actionId = `link-${seller.sellerId}`;
+    setBusyAction(actionId);
     setActionError('');
     setActionNotice('');
+    setVerificationResults((results) => ({
+      ...results,
+      [seller.sellerId]: { status: 'checking', message: 'Checking account with Razorpay…' },
+    }));
     try {
       await requestJson('/api/admin/payouts', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sellerId: seller.sellerId }),
       });
+      setVerificationResults((results) => ({
+        ...results,
+        [seller.sellerId]: { status: 'success', message: 'Razorpay account verified and approved.' },
+      }));
       setActionNotice(`Payout account verified and approved for ${seller.sellerName}.`);
       await dispatch(fetchAdminPayouts());
     } catch (requestError) {
-      setActionError(requestError.message);
+      const message = requestError.message === 'Access Denied'
+        ? 'Razorpay denied API access. Check the Render API credentials, Route access, and account mode.'
+        : requestError.message;
+      setVerificationResults((results) => ({
+        ...results,
+        [seller.sellerId]: { status: 'failed', message },
+      }));
     } finally {
       setBusyAction('');
     }
@@ -91,10 +107,28 @@ export default function AdminPayouts() {
         {data?.sellers.map((seller) => (
           <div className="admin-payout-account-row" key={seller.sellerId}>
             <span><b>{seller.sellerName}</b><small>{seller.email}</small></span>
-            <span>{!seller.linkedAccountMasked ? 'Not submitted' : seller.linkedAccountApprovalStatus === 'approved' ? `Approved · ${seller.linkedAccountStatus || 'Route status unknown'}` : seller.linkedAccountApprovalStatus === 'pending' ? `Pending verification · ${seller.linkedAccountStatus || 'Route status unknown'}` : 'Not submitted'}</span>
+            <span>
+              {!seller.linkedAccountMasked
+                ? 'Not submitted'
+                : verificationResults[seller.sellerId]?.status === 'checking'
+                  ? 'Verifying with Razorpay…'
+                  : verificationResults[seller.sellerId]?.status === 'failed'
+                    ? 'Verification failed'
+                    : seller.linkedAccountApprovalStatus === 'approved'
+                      ? `Verification successful · ${seller.linkedAccountStatus || 'activated'}`
+                      : `Pending verification · ${seller.linkedAccountStatus || 'Route status unknown'}`}
+              {verificationResults[seller.sellerId] && (
+                <small
+                  className={`account-verification-feedback ${verificationResults[seller.sellerId].status}`}
+                  role={verificationResults[seller.sellerId].status === 'failed' ? 'alert' : 'status'}
+                >
+                  {verificationResults[seller.sellerId].message}
+                </small>
+              )}
+            </span>
             <span>{seller.linkedAccountMasked || 'No account submitted'}</span>
             {seller.linkedAccountApprovalStatus === 'pending' && seller.linkedAccountMasked
-              ? <button className="row-action" type="button" disabled={busyAction === `link-${seller.sellerId}`} onClick={() => verifyAccount(seller)}>{busyAction === `link-${seller.sellerId}` ? 'Verifying…' : 'Verify & approve'}</button>
+              ? <button className="row-action" type="button" disabled={busyAction === `link-${seller.sellerId}`} onClick={() => verifyAccount(seller)}>{busyAction === `link-${seller.sellerId}` ? 'Verifying…' : verificationResults[seller.sellerId]?.status === 'failed' ? 'Retry verification' : 'Verify & approve'}</button>
               : <span>—</span>}
           </div>
         ))}
