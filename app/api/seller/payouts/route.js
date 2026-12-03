@@ -5,6 +5,7 @@ import { getCurrentUser, hasRole } from '../../../../lib/auth/session';
 import Order from '../../../../lib/db/models/Order';
 import Payout from '../../../../lib/db/models/Payout';
 import { getPlatformSettings } from '../../../../lib/db/platform-settings';
+import { hasVerifiedPayoutAccount } from '../../../../lib/payouts';
 
 export async function GET(request) {
   try {
@@ -55,8 +56,11 @@ export async function GET(request) {
     return NextResponse.json({
       data: {
         linkedAccountStatus: user.razorpayLinkedAccountStatus || '',
-        hasLinkedAccount: Boolean(user.razorpayLinkedAccountId)
-          && user.razorpayLinkedAccountStatus === 'activated',
+        linkedAccountApprovalStatus: user.razorpayLinkedAccountApprovalStatus || 'approved',
+        linkedAccountMasked: user.razorpayLinkedAccountId
+          ? `...${user.razorpayLinkedAccountId.slice(-4)}`
+          : '',
+        hasLinkedAccount: hasVerifiedPayoutAccount(user),
         commission: settings.commission,
         payoutSchedule: settings.payoutSchedule,
         summary: {
@@ -117,6 +121,37 @@ export async function GET(request) {
   }
 }
 
+export async function PUT(request) {
+  try {
+    await connectToDatabase();
+    const user = await getCurrentUser(request);
+    if (!hasRole(user, ['seller'])) {
+      return NextResponse.json({ error: 'Seller access required.' }, { status: user ? 403 : 401 });
+    }
+
+    const { linkedAccountId } = await request.json();
+    if (typeof linkedAccountId !== 'string' || !/^acc_[A-Za-z0-9]+$/.test(linkedAccountId.trim())) {
+      return NextResponse.json({ error: 'Enter a valid Razorpay Route linked-account ID.' }, { status: 400 });
+    }
+
+    user.razorpayLinkedAccountId = linkedAccountId.trim();
+    user.razorpayLinkedAccountStatus = '';
+    user.razorpayLinkedAccountApprovalStatus = 'pending';
+    await user.save();
+
+    return NextResponse.json({
+      data: {
+        linkedAccountStatus: user.razorpayLinkedAccountStatus,
+        linkedAccountApprovalStatus: user.razorpayLinkedAccountApprovalStatus,
+        linkedAccountMasked: `...${user.razorpayLinkedAccountId.slice(-4)}`,
+      },
+    });
+  } catch (error) {
+    console.error('Seller payout account submission failed:', error);
+    return NextResponse.json({ error: 'Unable to submit the payout account for verification.' }, { status: 500 });
+  }
+}
+
 export async function POST(request) {
   try {
     await connectToDatabase();
@@ -124,8 +159,8 @@ export async function POST(request) {
     if (!hasRole(user, ['seller'])) {
       return NextResponse.json({ error: 'Seller access required.' }, { status: user ? 403 : 401 });
     }
-    if (!user.razorpayLinkedAccountId || user.razorpayLinkedAccountStatus !== 'activated') {
-      return NextResponse.json({ error: 'Ask the administrator to link your activated Razorpay Route account first.' }, { status: 409 });
+    if (!hasVerifiedPayoutAccount(user)) {
+      return NextResponse.json({ error: 'Submit a Razorpay Route account and wait for administrator verification before requesting payouts.' }, { status: 409 });
     }
 
     const { orderId } = await request.json();

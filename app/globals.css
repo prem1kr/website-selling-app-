@@ -149,6 +149,10 @@ a { color:inherit; text-decoration:none; }
 .profile-fields input,.profile-fields select,.profile-fields textarea{width:100%;min-height:42px;border:1px solid var(--line);border-radius:7px;background:white;padding:10px 12px;color:var(--ink);font:inherit;font-weight:400}
 .profile-fields textarea{min-height:100px;resize:vertical}
 .profile-fields .profile-wide{grid-column:1/-1}
+.profile-payment-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}
+.profile-payment-form>small{grid-column:1/-1;color:var(--muted);font-size:11px}
+.profile-payment-form .primary-action{min-height:42px}
+.profile-payment-notice{margin:0;padding:10px 12px;border-radius:6px;background:#edf5d9;color:#4d7113;font-size:12px}
 .receiver-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:18px 20px 0}
 .receiver-options button{min-height:100px;padding:12px;border:1px solid var(--line);border-radius:7px;background:white;text-align:left}
 .receiver-options button.active{border:2px solid var(--ink);background:#fafbf4}
@@ -210,7 +214,7 @@ a { color:inherit; text-decoration:none; }
 .terms-check{align-items:flex-start!important;line-height:1.5}
 
 @media(max-width:1000px){.auth-shell{grid-template-columns:minmax(0,.8fr) minmax(430px,1fr)}.auth-brand{padding:28px}.auth-panel{padding:30px}.profile-layout{grid-template-columns:220px minmax(0,1fr)}}
-@media(max-width:760px){.profile-layout{grid-template-columns:1fr}.profile-sidebar{padding:18px}.profile-menu{grid-template-columns:1fr 1fr;text-align:center}.profile-menu button{text-align:center}.profile-fields{grid-template-columns:1fr;padding:16px}.profile-fields .profile-wide{grid-column:auto}.receiver-options{grid-template-columns:1fr;padding:16px}.receiver-options button{min-height:72px}.payment-method-list{padding:16px}.profile-card .panel-heading{padding:14px 16px}.profile-card .panel-heading .primary-action{height:auto;min-height:38px}.auth-shell{display:block}.auth-brand{display:none}.auth-panel{min-height:100vh;padding:24px 18px}.auth-card>.auth-mobile-logo{display:block;margin-bottom:30px}.auth-card>.overline{margin-top:0}.auth-card>h2{font-size:32px}}
+@media(max-width:760px){.profile-layout{grid-template-columns:1fr}.profile-sidebar{padding:18px}.profile-menu{grid-template-columns:1fr 1fr;text-align:center}.profile-menu button{text-align:center}.profile-fields{grid-template-columns:1fr;padding:16px}.profile-fields .profile-wide{grid-column:auto}.profile-payment-form{grid-template-columns:1fr}.profile-payment-form>small{grid-column:auto}.receiver-options{grid-template-columns:1fr;padding:16px}.receiver-options button{min-height:72px}.payment-method-list{padding:16px}.profile-card .panel-heading{padding:14px 16px}.profile-card .panel-heading .primary-action{height:auto;min-height:38px}.auth-shell{display:block}.auth-brand{display:none}.auth-panel{min-height:100vh;padding:24px 18px}.auth-card>.auth-mobile-logo{display:block;margin-bottom:30px}.auth-card>.overline{margin-top:0}.auth-card>h2{font-size:32px}}
 .route-guard {
   min-height: 100vh;
   display: grid;

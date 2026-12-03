@@ -6,7 +6,7 @@ import Order from '../../../../../../lib/db/models/Order';
 import Payout from '../../../../../../lib/db/models/Payout';
 import User from '../../../../../../lib/db/models/User';
 import { getRazorpayCredentials, razorpayRequest } from '../../../../../../lib/razorpay';
-import { calculateTransferAmountPaise } from '../../../../../../lib/payouts';
+import { calculateTransferAmountPaise, hasVerifiedPayoutAccount } from '../../../../../../lib/payouts';
 
 function isDefinitiveRazorpayRejection(error) {
   return error.statusCode >= 400 && error.statusCode < 500;
@@ -40,8 +40,8 @@ export async function POST(request, context) {
       User.findOne({ _id: payout.sellerId, role: 'seller' }),
       Order.findById(payout.orderId),
     ]);
-    if (!seller?.razorpayLinkedAccountId) {
-      return NextResponse.json({ error: 'Link an activated Razorpay Route account to this seller first.' }, { status: 409 });
+    if (!hasVerifiedPayoutAccount(seller)) {
+      return NextResponse.json({ error: 'Verify and approve an activated Razorpay Route account for this seller first.' }, { status: 409 });
     }
     if (
       !order

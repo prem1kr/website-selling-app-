@@ -10,7 +10,6 @@ import requestJson from '../../../lib/redux/requestJson';
 export default function AdminPayouts() {
   const dispatch = useDispatch();
   const { payouts: data, payoutsError: error, payoutsFilter, payoutsStatus } = useSelector((state) => state.admin);
-  const [linkedAccountValues, setLinkedAccountValues] = useState({});
   const [busyAction, setBusyAction] = useState('');
   const [actionError, setActionError] = useState('');
   const [actionNotice, setActionNotice] = useState('');
@@ -19,13 +18,7 @@ export default function AdminPayouts() {
     if (payoutsStatus === 'idle') dispatch(fetchAdminPayouts());
   }, [dispatch, payoutsStatus]);
 
-  async function linkAccount(seller) {
-    const linkedAccountId = linkedAccountValues[seller.sellerId]?.trim();
-    if (!linkedAccountId) {
-      setActionError('Enter the seller’s Razorpay Route linked-account ID.');
-      return;
-    }
-
+  async function verifyAccount(seller) {
     setBusyAction(`link-${seller.sellerId}`);
     setActionError('');
     setActionNotice('');
@@ -33,11 +26,10 @@ export default function AdminPayouts() {
       await requestJson('/api/admin/payouts', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sellerId: seller.sellerId, linkedAccountId }),
+        body: JSON.stringify({ sellerId: seller.sellerId }),
       });
-      setLinkedAccountValues((values) => ({ ...values, [seller.sellerId]: '' }));
-      setActionNotice(`Route account linked for ${seller.sellerName}.`);
-      dispatch(fetchAdminPayouts());
+      setActionNotice(`Payout account verified and approved for ${seller.sellerName}.`);
+      await dispatch(fetchAdminPayouts());
     } catch (requestError) {
       setActionError(requestError.message);
     } finally {
@@ -65,7 +57,7 @@ export default function AdminPayouts() {
   return (
     <section className="dashboard-main">
       <header className="dashboard-header"><div><p>PAYOUT CONTROL</p><h1>Seller payouts</h1></div></header>
-      <p className="admin-payout-notice">Commission and schedule apply to sales paid after this feature is deployed. Seller transfers are estimated after commission; Razorpay fees and tax are deducted at release. Link an activated Route account per seller. Approvals initiate Test Mode transfers only.</p>
+      <p className="admin-payout-notice">Commission and schedule apply to sales paid after this feature is deployed. Seller transfers are estimated after commission; Razorpay fees and tax are deducted at release. Verify and approve each seller’s activated Route account before transfers. Approvals initiate Test Mode transfers only.</p>
       {error && <p className="empty-state" role="alert">{error}</p>}
       {actionError && <p className="empty-state" role="alert">{actionError}</p>}
       {actionNotice && <p className="profile-toast" role="status">{actionNotice}</p>}
@@ -95,25 +87,15 @@ export default function AdminPayouts() {
       <section className="panel management-table payout-admin-links">
         <div className="panel-heading"><div><p>RAZORPAY ROUTE</p><h2>Seller linked accounts</h2></div></div>
         <p className="admin-payout-notice">Create and activate each seller as a Linked Account in the Razorpay Dashboard first. Use the same email as the seller’s marketplace account. Razorpay requires a 24-hour cooling period after account creation. This app stores only the linked-account ID, not bank details.</p>
-        <div className="admin-payout-account-head"><span>Seller</span><span>Route status</span><span>Linked account ID</span><span>Action</span></div>
+        <div className="admin-payout-account-head"><span>Seller</span><span>Verification / Route status</span><span>Linked account ID</span><span>Action</span></div>
         {data?.sellers.map((seller) => (
           <div className="admin-payout-account-row" key={seller.sellerId}>
             <span><b>{seller.sellerName}</b><small>{seller.email}</small></span>
-            <span>{seller.linkedAccountStatus ? `${seller.linkedAccountStatus} · ${seller.linkedAccountMasked}` : 'Not linked'}</span>
-            <input
-              aria-label={`Razorpay linked-account ID for ${seller.sellerName}`}
-              placeholder="acc_…"
-              value={linkedAccountValues[seller.sellerId] || ''}
-              onChange={(event) => setLinkedAccountValues((values) => ({ ...values, [seller.sellerId]: event.target.value }))}
-            />
-            <button
-              className="row-action"
-              type="button"
-              disabled={busyAction === `link-${seller.sellerId}`}
-              onClick={() => linkAccount(seller)}
-            >
-              {busyAction === `link-${seller.sellerId}` ? 'Verifying…' : 'Verify & link'}
-            </button>
+            <span>{!seller.linkedAccountMasked ? 'Not submitted' : seller.linkedAccountApprovalStatus === 'approved' ? `Approved · ${seller.linkedAccountStatus || 'Route status unknown'}` : seller.linkedAccountApprovalStatus === 'pending' ? `Pending verification · ${seller.linkedAccountStatus || 'Route status unknown'}` : 'Not submitted'}</span>
+            <span>{seller.linkedAccountMasked || 'No account submitted'}</span>
+            {seller.linkedAccountApprovalStatus === 'pending' && seller.linkedAccountMasked
+              ? <button className="row-action" type="button" disabled={busyAction === `link-${seller.sellerId}`} onClick={() => verifyAccount(seller)}>{busyAction === `link-${seller.sellerId}` ? 'Verifying…' : 'Verify & approve'}</button>
+              : <span>—</span>}
           </div>
         ))}
         {data && data.sellers.length === 0 && <p className="empty-state">No seller accounts are available to link.</p>}

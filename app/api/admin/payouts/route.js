@@ -71,7 +71,7 @@ export async function GET(request) {
       ]),
       User.find({ role: 'seller' })
         .sort({ displayName: 1, name: 1 })
-        .select('name displayName email isActive razorpayLinkedAccountId razorpayLinkedAccountStatus')
+        .select('name displayName email isActive razorpayLinkedAccountId razorpayLinkedAccountStatus razorpayLinkedAccountApprovalStatus')
         .lean(),
       User.countDocuments({ role: 'seller', isActive: true }),
       Payout.find({})
@@ -89,6 +89,7 @@ export async function GET(request) {
         email: seller.email,
         isActive: seller.isActive,
         linkedAccountStatus: seller.razorpayLinkedAccountStatus || '',
+        linkedAccountApprovalStatus: seller.razorpayLinkedAccountApprovalStatus || 'approved',
         linkedAccountMasked: seller.razorpayLinkedAccountId
           ? `...${seller.razorpayLinkedAccountId.slice(-4)}`
           : '',
@@ -163,32 +164,53 @@ export async function PUT(request) {
     const auth = await requireAdministrator(request);
     if (auth.response) return auth.response;
 
-    const { sellerId, linkedAccountId } = await request.json();
-    if (!mongoose.Types.ObjectId.isValid(sellerId) || typeof linkedAccountId !== 'string' || !/^acc_[A-Za-z0-9]+$/.test(linkedAccountId)) {
-      return NextResponse.json({ error: 'Enter a valid Razorpay Route linked-account ID and seller.' }, { status: 400 });
+    const { sellerId } = await request.json();
+    if (!mongoose.Types.ObjectId.isValid(sellerId)) {
+      return NextResponse.json({ error: 'Select a valid seller account to verify.' }, { status: 400 });
     }
 
     const seller = await User.findOne({ _id: sellerId, role: 'seller' });
     if (!seller) return NextResponse.json({ error: 'Seller account not found.' }, { status: 404 });
+    if (!seller.razorpayLinkedAccountId || seller.razorpayLinkedAccountApprovalStatus !== 'pending') {
+      return NextResponse.json({ error: 'This seller has no payout account awaiting verification.' }, { status: 409 });
+    }
 
-    const account = await razorpayRequest(`v2/accounts/${linkedAccountId}`);
+    const account = await razorpayRequest(`v2/accounts/${seller.razorpayLinkedAccountId}`);
     if (account.type !== 'route') {
       return NextResponse.json({ error: 'The Razorpay account is not a Route linked account.' }, { status: 400 });
     }
-    if (account.id !== linkedAccountId) {
+    if (account.id !== seller.razorpayLinkedAccountId) {
       return NextResponse.json({ error: 'Razorpay returned a different linked-account ID.' }, { status: 400 });
     }
     if (String(account.email || '').trim().toLowerCase() !== seller.email.toLowerCase()) {
       return NextResponse.json({ error: 'The linked account email must match the seller’s marketplace email.' }, { status: 400 });
     }
+    if (account.status !== 'activated') {
+      return NextResponse.json({ error: 'The Razorpay Route account must be activated before it can be approved.' }, { status: 409 });
+    }
 
-    seller.razorpayLinkedAccountId = account.id;
-    seller.razorpayLinkedAccountStatus = account.status || 'unknown';
-    await seller.save();
+    const updatedSeller = await User.findOneAndUpdate(
+      {
+        _id: seller._id,
+        razorpayLinkedAccountId: seller.razorpayLinkedAccountId,
+        razorpayLinkedAccountApprovalStatus: 'pending',
+      },
+      {
+        $set: {
+          razorpayLinkedAccountStatus: account.status,
+          razorpayLinkedAccountApprovalStatus: 'approved',
+        },
+      },
+      { new: true },
+    );
+    if (!updatedSeller) {
+      return NextResponse.json({ error: 'The seller’s payout account changed during verification. Reload and verify the latest account.' }, { status: 409 });
+    }
     return NextResponse.json({
       data: {
-        sellerId: String(seller._id),
-        linkedAccountStatus: seller.razorpayLinkedAccountStatus,
+        sellerId: String(updatedSeller._id),
+        linkedAccountStatus: updatedSeller.razorpayLinkedAccountStatus,
+        linkedAccountApprovalStatus: updatedSeller.razorpayLinkedAccountApprovalStatus,
         linkedAccountMasked: `...${account.id.slice(-4)}`,
       },
     });

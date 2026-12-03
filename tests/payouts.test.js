@@ -4,7 +4,26 @@ import {
   calculateCommission,
   calculateTransferAmountPaise,
   getPayoutAvailabilityDate,
+  hasVerifiedPayoutAccount,
 } from '../lib/payouts.js';
+
+test('payout account must be activated and administrator-approved', () => {
+  const account = {
+    razorpayLinkedAccountId: 'acc_123',
+    razorpayLinkedAccountStatus: 'activated',
+    razorpayLinkedAccountApprovalStatus: 'pending',
+  };
+  assert.equal(hasVerifiedPayoutAccount(account), false);
+  assert.equal(hasVerifiedPayoutAccount({
+    ...account,
+    razorpayLinkedAccountApprovalStatus: 'approved',
+  }), true);
+  assert.equal(hasVerifiedPayoutAccount({
+    ...account,
+    razorpayLinkedAccountStatus: 'created',
+    razorpayLinkedAccountApprovalStatus: 'approved',
+  }), false);
+});
 
 test('commission is rounded to paise and the seller share balances to gross', () => {
   const result = calculateCommission(100.01, 20);

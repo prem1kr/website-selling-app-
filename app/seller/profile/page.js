@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import requestJson from '../../../lib/redux/requestJson';
 import {
   clearSellerProfileError,
   clearSellerProfileSaved,
@@ -14,6 +15,10 @@ import {
 
 export default function SellerProfile() {
   const dispatch = useDispatch();
+  const [linkedAccountId, setLinkedAccountId] = useState('');
+  const [accountSaving, setAccountSaving] = useState(false);
+  const [accountError, setAccountError] = useState('');
+  const [accountNotice, setAccountNotice] = useState('');
   const {
     profile,
     profileForm,
@@ -54,6 +59,27 @@ export default function SellerProfile() {
     dispatch(setActiveSellerProfileTab(tab));
   }
 
+  async function submitPaymentAccount(event) {
+    event.preventDefault();
+    setAccountSaving(true);
+    setAccountError('');
+    setAccountNotice('');
+    try {
+      await requestJson('/api/seller/payouts', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ linkedAccountId }),
+      });
+      setLinkedAccountId('');
+      setAccountNotice('Payout account submitted. It will take effect after administrator verification.');
+      await dispatch(fetchSellerProfile());
+    } catch (error) {
+      setAccountError(error.message);
+    } finally {
+      setAccountSaving(false);
+    }
+  }
+
   return (
     <section className="dashboard-main">
       <header className="dashboard-header"><div><p>SELLER ACCOUNT</p><h1>Profile settings</h1></div></header>
@@ -71,7 +97,7 @@ export default function SellerProfile() {
 
           {active==='store'&&<form className="panel profile-card" onSubmit={saveProfile}><div className="panel-heading"><div><p>STORE INFORMATION</p><h2>Public seller profile</h2></div><button className="primary-action" type="submit" disabled={profileSaving}>{profileSaving?'Saving…':'Save store'}</button></div><div className="profile-fields"><label>Store name<input name="displayName" value={profileForm.displayName} onChange={changeProfileField} required /></label><label>Store category<select name="storeCategory" value={profileForm.storeCategory} onChange={changeProfileField}><option value="">Select category</option><option>Dashboard</option><option>Website</option><option>Mobile app</option><option>UI kit</option></select></label><label className="profile-wide">Store description<textarea name="bio" value={profileForm.bio} onChange={changeProfileField} /></label></div></form>}
 
-          {active==='payment'&&<section className="panel profile-card"><div className="panel-heading"><div><p>PAYOUT SETTINGS</p><h2>Razorpay Route</h2></div></div><div className="profile-fields"><p className="profile-wide">Linked account status: <b>{profile?.razorpayLinkedAccountStatus||'Not linked'}</b>. Ask the marketplace administrator to link your activated Razorpay Route account using the email on your seller profile. Do not enter bank details here; they belong in Razorpay’s secure onboarding.</p></div></section>}
+          {active==='payment'&&<section className="panel profile-card"><div className="panel-heading"><div><p>PAYOUT SETTINGS</p><h2>Razorpay Route</h2></div></div><div className="profile-fields"><p className="profile-wide">Account: <b>{profile?.razorpayLinkedAccountMasked||'Not submitted'}</b> · Verification: <b>{profile?.razorpayLinkedAccountApprovalStatus==='approved'&&profile?.razorpayLinkedAccountStatus==='activated'?'Approved':profile?.razorpayLinkedAccountApprovalStatus==='pending'?'Pending administrator verification':'Not verified'}</b>. Enter your Razorpay Route linked-account ID below. Do not enter bank details here; add them through Razorpay’s secure onboarding.</p>{accountError&&<p className="profile-wide auth-error" role="alert">{accountError}</p>}{accountNotice&&<p className="profile-wide profile-payment-notice" role="status">{accountNotice}</p>}<form className="profile-wide profile-payment-form" onSubmit={submitPaymentAccount}><label>Razorpay Route linked-account ID<input value={linkedAccountId} onChange={(event)=>setLinkedAccountId(event.target.value)} placeholder="acc_…" autoComplete="off" required /></label><button className="primary-action" type="submit" disabled={accountSaving}>{accountSaving?'Submitting…':profile?.razorpayLinkedAccountMasked?'Update payout account':'Submit payout account'}</button><small>New or updated payout accounts require administrator verification before they can receive payments.</small></form></div></section>}
 
           {active==='security'&&<form className="panel profile-card" onSubmit={saveProfile}><div className="panel-heading"><div><p>ACCOUNT SECURITY</p><h2>Password & security</h2></div><button className="primary-action" type="submit" disabled={profileSaving}>{profileSaving?'Updating…':'Update password'}</button></div><div className="profile-fields"><label>Current password<input name="currentPassword" type="password" value={profileForm.currentPassword} onChange={changeProfileField} required /></label><label>New password<input name="newPassword" type="password" value={profileForm.newPassword} onChange={changeProfileField} minLength="8" required /></label><label>Confirm password<input name="confirmPassword" type="password" value={profileForm.confirmPassword} onChange={changeProfileField} minLength="8" required /></label></div></form>}
         </div>
