@@ -22,7 +22,8 @@ codeVALT is a digital-goods marketplace built with Next.js. Buyers can discover 
 ### Buyers
 
 - Browse the marketplace and view product details, images, and demo media.
-- Save favorites, add products to the cart, and purchase through Razorpay Checkout.
+- Save favorites, add products to the persistent browser cart, and purchase through Razorpay Checkout.
+- See a live cart badge that counts distinct products and remove items or check them out individually.
 - View purchases, access downloads, and submit reviews for paid purchases.
 - Receive in-app updates for payment status, refunds, and seller review responses or moderation.
 - Upload and update a profile photo.

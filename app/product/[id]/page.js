@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 import BrandLogo from '../../../components/BrandLogo';
 import { formatCurrency } from '../../../lib/currency';
 
@@ -13,6 +14,7 @@ export default function ProductDetail() {
   const [reviewsError,setReviewsError]=useState('');
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(true);
+  const { cartProductIds, cartHydrated } = useSelector((state) => state.buyer);
 
   useEffect(()=>{
     fetch(`/api/products/${id}`).then(async response=>{
@@ -37,7 +39,7 @@ export default function ProductDetail() {
       <header className="market-nav">
         <Link className="logo" href="/" aria-label="codeVALT home"><BrandLogo /></Link>
         <nav><Link href="/marketplace">Marketplace</Link><Link href="/buyer/favorites">Favorites</Link><Link href="/seller">Sell</Link></nav>
-        <div className="nav-actions"><Link href="/signin">Sign in</Link><Link className="pill-dark" href="/cart">Cart (1)</Link></div>
+        <div className="nav-actions"><Link href="/signin">Sign in</Link><Link className="pill-dark" href="/cart">Cart {cartHydrated ? `(${cartProductIds.length})` : ''}</Link></div>
       </header>
 
       <section className="detail-layout">
