@@ -25,8 +25,10 @@ export default function BuyerLayout({ children }) {
           <Link className="logo" href="/" aria-label="codeVALT home"><BrandLogo /></Link>
           <NotificationCenter />
           <nav>{links.map(link=><Link className={pathname===link.href?'active':''} href={link.href} key={link.href}>{link.label}</Link>)}</nav>
-          <Link className="seller-profile" href="/buyer/profile"><div className="avatar buyer-avatar">SM</div><div><strong>Buyer account</strong><span>Buyer account</span></div></Link>
-          <LogoutButton />
+          <div className="seller-profile">
+            <Link className="seller-profile-info" href="/buyer/profile"><div className="avatar buyer-avatar">SM</div><div><strong>Buyer account</strong><span>Buyer account</span></div></Link>
+            <LogoutButton />
+          </div>
         </aside>
         {children}
       </main>

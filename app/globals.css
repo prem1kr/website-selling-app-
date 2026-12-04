@@ -355,3 +355,8 @@ html[data-theme-ready='true'] input:not([type='checkbox']):not([type='radio']):n
 @media(max-width:1100px){.admin-payout-account-head,.admin-payout-request-head,.seller-payout-head{display:none}.admin-payout-account-row,.admin-payout-request-row,.seller-payout-row{grid-template-columns:1fr 1fr;gap:10px;padding:14px 16px}.admin-payout-account-row input{grid-column:1}.seller-payout-row{height:auto}}
 @media(max-width:760px){.admin-payout-account-row,.admin-payout-request-row,.seller-payout-row{grid-template-columns:1fr}.admin-payout-account-row input{grid-column:auto}.payout-overview{grid-template-columns:1fr}.payout-balance{grid-column:auto}}
 html[data-theme-ready='true'] .admin-page .row-action{background:var(--surface);color:var(--ink);border-color:var(--line)}
+
+.sidebar .seller-profile{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.admin-page .sidebar .seller-profile{display:flex}
+.seller-profile-info{display:flex;align-items:center;gap:10px;min-width:0}
+.sidebar .seller-profile .sidebar-logout-wrap{width:100%;margin-top:0}

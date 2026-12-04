@@ -30,8 +30,10 @@ export default function SellerLayout({ children }) {
               <Link className={pathname===link.href?'active':''} href={link.href} key={link.href}>{link.label}</Link>
             ))}
           </nav>
-          <Link className="seller-profile" href="/seller/profile"><div className="avatar">AK</div><div><strong>Seller account</strong><span>Seller account</span></div></Link>
-          <LogoutButton />
+          <div className="seller-profile">
+            <Link className="seller-profile-info" href="/seller/profile"><div className="avatar">AK</div><div><strong>Seller account</strong><span>Seller account</span></div></Link>
+            <LogoutButton />
+          </div>
         </aside>
         {children}
       </main>
