@@ -73,7 +73,7 @@ export default function AdminPayouts() {
   return (
     <section className="dashboard-main">
       <header className="dashboard-header"><div><p>PAYOUT CONTROL</p><h1>Seller payouts</h1></div></header>
-      <p className="admin-payout-notice">Commission and schedule apply to sales paid after this feature is deployed. Seller transfers are estimated after commission; Razorpay fees and tax are deducted at release. Verify and approve each seller’s activated Route account before transfers. Approvals initiate Test Mode transfers only.</p>
+      <p className="admin-payout-notice">Commission and schedule apply to new sales. Seller transfers are estimated after commission; Razorpay fees and tax are deducted at release. Verify and approve each seller’s activated Route account before transfers. Live transfers require explicit enablement in Admin Settings.</p>
       {error && <p className="empty-state" role="alert">{error}</p>}
       {actionError && <p className="empty-state" role="alert">{actionError}</p>}
       {actionNotice && <p className="profile-toast" role="status">{actionNotice}</p>}
@@ -155,7 +155,7 @@ export default function AdminPayouts() {
                   {busyAction === `payout-${payout.id}` ? 'Submitting…' : 'Approve & send'}
                 </button>
               )}
-              {payout.status === 'failed' && <small>Seller can request again</small>}
+              {payout.status === 'failed' && <small>Admin reconciliation required before retry</small>}
               {payout.status === 'needs_review' && <small>Check Razorpay before retrying</small>}
               {payout.status === 'pending' && <small>{payout.transferId || 'Transfer submitted'}</small>}
               {payout.error && <small className="payout-row-error">{payout.error}</small>}

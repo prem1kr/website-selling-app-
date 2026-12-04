@@ -16,6 +16,8 @@ services:
         sync: false
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
+      - key: CRON_SECRET
+        sync: false
       - key: NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
         sync: false
       - key: NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET

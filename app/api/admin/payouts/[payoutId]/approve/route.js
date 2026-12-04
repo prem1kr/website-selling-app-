@@ -5,8 +5,10 @@ import { getCurrentUser, hasRole } from '../../../../../../lib/auth/session';
 import Order from '../../../../../../lib/db/models/Order';
 import Payout from '../../../../../../lib/db/models/Payout';
 import User from '../../../../../../lib/db/models/User';
-import { getRazorpayCredentials, razorpayRequest } from '../../../../../../lib/razorpay';
+import { getRazorpayCredentials, getRazorpayMode, razorpayRequest } from '../../../../../../lib/razorpay';
 import { calculateTransferAmountPaise, hasVerifiedPayoutAccount } from '../../../../../../lib/payouts';
+import { getPlatformSettings } from '../../../../../../lib/db/platform-settings';
+import { hasValidCronAuthorization } from '../../../../../../lib/auth/cron';
 
 function isDefinitiveRazorpayRejection(error) {
   return error.statusCode >= 400 && error.statusCode < 500;
@@ -15,8 +17,9 @@ function isDefinitiveRazorpayRejection(error) {
 export async function POST(request, context) {
   try {
     await connectToDatabase();
-    const user = await getCurrentUser(request);
-    if (!hasRole(user, ['admin'])) {
+    const cronAuthorized = hasValidCronAuthorization(request);
+    const user = cronAuthorized ? null : await getCurrentUser(request);
+    if (!cronAuthorized && !hasRole(user, ['admin'])) {
       return NextResponse.json({ error: 'Administrator access required.' }, { status: user ? 403 : 401 });
     }
 
@@ -25,13 +28,21 @@ export async function POST(request, context) {
       return NextResponse.json({ error: 'A valid payout request is required.' }, { status: 400 });
     }
 
+    const settings = await getPlatformSettings();
     const { keyId } = getRazorpayCredentials();
-    if (!keyId.startsWith('rzp_test_')) {
-      return NextResponse.json({ error: 'Live Route transfers are disabled. Configure Razorpay Test Mode first.' }, { status: 503 });
+    const razorpayMode = getRazorpayMode(keyId);
+    if (razorpayMode === 'unknown') {
+      return NextResponse.json({ error: 'Razorpay API key mode is not recognized.' }, { status: 503 });
+    }
+    if (razorpayMode === 'live' && !settings.liveTransfersEnabled) {
+      return NextResponse.json({ error: 'Live Route transfers are disabled in Admin Settings.' }, { status: 503 });
     }
 
     const payout = await Payout.findById(payoutId);
     if (!payout) return NextResponse.json({ error: 'Payout request not found.' }, { status: 404 });
+    if (cronAuthorized && payout.source !== 'automatic') {
+      return NextResponse.json({ error: 'Cron authorization can only process automatic payouts.' }, { status: 403 });
+    }
     if (payout.status !== 'requested') {
       return NextResponse.json({ error: 'This payout is not ready for admin approval.' }, { status: 409 });
     }
@@ -56,6 +67,9 @@ export async function POST(request, context) {
       || !order.payoutAvailableAt
       || order.payoutAvailableAt > new Date()
       || !order.razorpayPaymentId
+      || order.refundLockId
+      || (order.refundedAmountPaise || 0) > 0
+      || !['none', 'failed', undefined].includes(order.refundStatus)
     ) {
       return NextResponse.json({ error: 'The sale is not eligible for transfer.' }, { status: 409 });
     }
@@ -77,6 +91,17 @@ export async function POST(request, context) {
       || payment.currency !== 'INR'
     ) {
       return NextResponse.json({ error: 'The captured payment does not match the recorded sale.' }, { status: 409 });
+    }
+    if (Number.isSafeInteger(payment.amount_refunded) && payment.amount_refunded > 0) {
+      const message = 'Razorpay reports a refund for this payment. Reconcile it before releasing the seller share.';
+      await Promise.all([
+        Payout.updateOne({ _id: payout._id, status: 'requested' }, { $set: { status: 'needs_review', error: message } }),
+        Order.updateOne(
+          { _id: order._id, payoutId: payout._id, payoutStatus: 'requested' },
+          { $set: { payoutStatus: 'needs_review' } },
+        ),
+      ]);
+      return NextResponse.json({ error: message }, { status: 409 });
     }
     if (
       !Number.isSafeInteger(payment.fee)
@@ -103,9 +128,10 @@ export async function POST(request, context) {
         $set: {
           status: 'processing',
           reviewedAt: new Date(),
-          reviewedBy: user._id,
+          reviewedBy: user?._id || null,
           error: '',
         },
+        $inc: { transferAttempt: 1 },
       },
       { new: true },
     );
@@ -114,7 +140,16 @@ export async function POST(request, context) {
     }
 
     const claimedOrder = await Order.findOneAndUpdate(
-      { _id: order._id, payoutId: payout._id, payoutStatus: 'requested' },
+      {
+        _id: order._id,
+        payoutId: payout._id,
+        payoutStatus: 'requested',
+        $or: [{ refundLockId: '' }, { refundLockId: { $exists: false } }],
+        $and: [
+          { $or: [{ refundedAmountPaise: 0 }, { refundedAmountPaise: { $exists: false } }] },
+          { $or: [{ refundStatus: { $in: ['none', 'failed'] } }, { refundStatus: { $exists: false } }] },
+        ],
+      },
       { $set: { payoutStatus: 'processing' } },
       { new: true },
     );

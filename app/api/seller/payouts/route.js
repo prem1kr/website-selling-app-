@@ -26,7 +26,7 @@ export async function GET(request) {
       })
         .sort({ paidAt: -1 })
         .limit(200)
-        .select('productTitle amount commissionRate commissionAmount sellerShareBeforeFees payoutSchedule payoutAvailableAt payoutStatus razorpayTransferStatus paidAt createdAt')
+        .select('productTitle amount commissionRate commissionAmount sellerShareBeforeFees payoutSchedule payoutAvailableAt payoutStatus razorpayTransferStatus refundLockId refundStatus refundedAmountPaise paidAt createdAt')
         .lean(),
       Payout.find({ sellerId: user._id })
         .sort({ requestedAt: -1 })
@@ -37,11 +37,17 @@ export async function GET(request) {
 
     const eligibleOrders = orders.filter((order) => (
       order.payoutStatus === 'available'
+      && !order.refundLockId
+      && !(order.refundedAmountPaise > 0)
+      && ['none', 'failed', undefined].includes(order.refundStatus)
       && order.payoutAvailableAt
       && order.payoutAvailableAt <= now
     ));
     const waitingOrders = orders.filter((order) => (
       order.payoutStatus === 'available'
+      && !order.refundLockId
+      && !(order.refundedAmountPaise > 0)
+      && ['none', 'failed', undefined].includes(order.refundStatus)
       && order.payoutAvailableAt
       && order.payoutAvailableAt > now
     ));
@@ -174,27 +180,32 @@ export async function POST(request) {
       sellerId: user._id,
       status: 'paid',
       currency: 'INR',
-      payoutStatus: { $in: ['available', 'failed'] },
+      payoutStatus: 'available',
       payoutAvailableAt: { $lte: now },
-    }).select('payoutStatus payoutId').lean();
+    }).select('payoutStatus payoutId refundLockId refundStatus refundedAmountPaise').lean();
     if (!currentOrder) {
       return NextResponse.json({ error: 'This sale is not available for a payout request.' }, { status: 409 });
     }
-    if (currentOrder.payoutStatus === 'failed') {
-      const lastPayout = await Payout.findOne({ orderId }).sort({ requestedAt: -1 }).select('status').lean();
-      if (lastPayout?.status !== 'failed') {
-        return NextResponse.json({ error: 'This payout needs administrator review before it can be requested again.' }, { status: 409 });
-      }
+    if (
+    currentOrder.refundLockId
+    || (currentOrder.refundedAmountPaise || 0) > 0
+    || !['none', 'failed', undefined].includes(currentOrder.refundStatus)
+    ) {
+    return NextResponse.json({ error: 'This sale has a pending or completed refund and cannot be transferred.' }, { status: 409 });
     }
-
     const order = await Order.findOneAndUpdate(
       {
         _id: orderId,
         sellerId: user._id,
         status: 'paid',
         currency: 'INR',
-        payoutStatus: currentOrder.payoutStatus,
+        payoutStatus: 'available',
         payoutAvailableAt: { $lte: now },
+        $or: [{ refundLockId: '' }, { refundLockId: { $exists: false } }],
+        $and: [
+          { $or: [{ refundedAmountPaise: 0 }, { refundedAmountPaise: { $exists: false } }] },
+          { $or: [{ refundStatus: { $in: ['none', 'failed'] } }, { refundStatus: { $exists: false } }] },
+        ],
       },
       { $set: { payoutStatus: 'requested' } },
       { new: true },
@@ -226,7 +237,7 @@ export async function POST(request) {
     } catch (error) {
       await Order.updateOne(
         { _id: order._id, payoutStatus: 'requested' },
-        { $set: { payoutStatus: currentOrder.payoutStatus, payoutId: currentOrder.payoutId || null } },
+        { $set: { payoutStatus: 'available', payoutId: currentOrder.payoutId || null } },
       );
       throw error;
     }

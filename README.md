@@ -94,6 +94,7 @@ Restart the development server after changing environment variables.
 | `RAZORPAY_KEY_ID` | Checkout | Razorpay API key ID. Use a test-mode key for local development. |
 | `RAZORPAY_KEY_SECRET` | Checkout and signature verification | Razorpay API key secret. Keep this server-side. |
 | `RAZORPAY_WEBHOOK_SECRET` | Payment confirmation | Secret configured for the Razorpay webhook endpoint. |
+| `CRON_SECRET` | Automatic seller payouts | Long random bearer secret used by the protected payout runner and internal approval requests. |
 | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Product uploads | Cloudinary cloud name. This value is used in the browser. |
 | `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Product uploads | Cloudinary unsigned upload preset. Configure the preset's allowed formats and limits in Cloudinary. |
 
@@ -123,16 +124,26 @@ For local development:
 
 1. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` to test-mode API credentials.
 2. Start the app with `npm run dev`.
-3. In the Razorpay Dashboard, create a webhook pointing to a publicly reachable URL ending in `/api/razorpay/webhook` and subscribe to `payment.captured`, `transfer.processed`, `transfer.failed`, `transfer.reversed`, and `transfer.partially_reversed`. For local testing, expose the local app through a secure tunnel.
+3. In the Razorpay Dashboard, create a webhook pointing to a publicly reachable URL ending in `/api/razorpay/webhook` and subscribe to `payment.captured`, `transfer.processed`, `transfer.failed`, `transfer.reversed`, `transfer.partially_reversed`, `refund.created`, `refund.processed`, and `refund.failed`. For local testing, expose the local app through a secure tunnel.
 4. Set the webhook signing secret as `RAZORPAY_WEBHOOK_SECRET`, then restart the app.
 
 ### Seller payouts with Razorpay Route
 
 Razorpay Route must be enabled for the platform account. See Razorpay's guides for [Linked Accounts](https://razorpay.com/docs/payments/route/linked-account) and [transfers](https://razorpay.com/docs/payments/route/transfer-funds-to-linked-accounts). Create and activate each seller as a Route Linked Account in the Razorpay Dashboard. Use the same email address as the seller's marketplace account, wait for Razorpay's 24-hour Linked Account cooling period, then enter its `acc_...` ID under **Admin → Payouts**. The app verifies the account type and email and stores only the linked-account ID; sellers must provide bank and KYC information directly to Razorpay.
 
-Commission and the selected payout schedule are snapshotted when a sale is paid. The schedule makes each new sale requestable after 7 days, 14 days, or one calendar month. Historical sales are intentionally excluded because they predate the commission agreement. Sellers request eligible sales individually, and an administrator must approve each request.
+Commission and the selected payout schedule are snapshotted when a sale is paid. The schedule makes each new sale requestable after 7 days, 14 days, or one calendar month. Historical sales are intentionally excluded because they predate the commission agreement. Manual payouts require a seller request and administrator approval. Automatic payouts use the same eligibility schedule and still require an activated seller Route account.
 
-The displayed seller share is an estimate before gateway costs. At release, the transfer is calculated as sale amount minus platform commission, Razorpay fee, and tax. The app waits until Razorpay returns the settled fee and tax, and it does not mark a transfer complete until Razorpay's webhook confirms processing. Live Route transfers are fail-closed; the current implementation only initiates transfers when `RAZORPAY_KEY_ID` is a Test Mode key (`rzp_test_...`).
+The displayed seller share is an estimate before gateway costs. At release, the transfer is calculated as sale amount minus platform commission, Razorpay fee, and tax. The app waits until Razorpay returns the settled fee and tax, and it does not mark a transfer complete until Razorpay confirms processing. Transfers and refunds use Test Mode by default. Live transfers and refunds remain disabled until an administrator explicitly enables them in **Admin → Settings**.
+
+### Admin payment operations
+
+**Admin → Payments** provides the captured-payment and seller-transfer ledgers, Razorpay webhook health, payment reconciliation, and refund controls. Refunds can be full or partial. Refund requests use Razorpay's refund idempotency header; if the request outcome is uncertain, use the retry control, which repeats the same idempotency key. A refund for a sale whose seller share has transferred is flagged for manual seller-recovery review; the app does not automatically reverse that transfer.
+
+Transfer retries are limited to definitive failures. Before retrying, the app checks Razorpay's transfer history and refuses if it finds an existing or incomplete transfer record. Transfers with an uncertain outcome remain in administrator review until reconciled; do not retry them blindly.
+
+### Automatic seller payouts
+
+Automatic payouts are off by default. To enable them, configure a long, unique `CRON_SECRET` in the deployment environment, select **Automatic after schedule** in **Admin → Settings**, and configure an external scheduler to send an HTTPS `POST` to `/api/admin/payouts/auto-run` with an `Authorization: Bearer <CRON_SECRET>` header. The runner is protected by that secret and processes at most 50 due orders per request. No hosted cron service is provisioned by this repository. Confirm the scheduler is calling the endpoint and review **Admin → Payments** before enabling automatic mode.
 
 Existing USD product prices and order totals are converted to INR at runtime using the agreed ₹92 per USD rate, so legacy listings can be displayed and purchased without first migrating the database. To persist the product-price conversion in MongoDB, back up the database and optionally run this one-time, idempotent migration:
 
@@ -267,7 +278,7 @@ For Render or another host:
 3. Deploy the application and note its public URL.
 4. Optionally back up MongoDB and run `npm run db:prices:usd-to-inr` to persist legacy product-price conversions.
 5. In Razorpay, configure `<your-app-url>/api/razorpay/webhook` for the payment and transfer events listed above.
-6. Set the live Razorpay key ID, key secret, and webhook secret in the host environment, then redeploy. Live checkout can be enabled, but Route transfers remain disabled by the Test Mode guard.
+6. Set the Razorpay key ID, key secret, webhook secret, and `CRON_SECRET` as host secrets, then redeploy. Live checkout can be enabled, but live transfers and refunds remain blocked until explicitly enabled in Admin Settings.
 
 Build and run locally in production mode with:
 

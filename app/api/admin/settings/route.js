@@ -5,6 +5,7 @@ import { getCurrentUser, hasRole } from '../../../../lib/auth/session';
 import { DEFAULT_PLATFORM_SETTINGS, getPlatformSettings } from '../../../../lib/db/platform-settings';
 
 const PAYOUT_SCHEDULES = ['Weekly', 'Every 2 weeks', 'Monthly'];
+const PAYOUT_MODES = ['manual', 'automatic'];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SETTINGS_FIELDS = Object.keys(DEFAULT_PLATFORM_SETTINGS);
 
@@ -38,6 +39,10 @@ function validateSettings(body) {
     return { error: 'Commission must be between 0 and 100 percent.' };
   }
   if (!PAYOUT_SCHEDULES.includes(body.payoutSchedule)) return { error: 'Choose a supported payout schedule.' };
+  if (!PAYOUT_MODES.includes(body.payoutMode)) return { error: 'Choose manual or automatic seller payouts.' };
+  if (typeof body.liveTransfersEnabled !== 'boolean' || typeof body.paymentAlertsEnabled !== 'boolean') {
+    return { error: 'Payment safety settings must be enabled or disabled.' };
+  }
 
   return {
     data: {
@@ -49,6 +54,9 @@ function validateSettings(body) {
       buyerDownloads: body.buyerDownloads,
       commission,
       payoutSchedule: body.payoutSchedule,
+      payoutMode: body.payoutMode,
+      liveTransfersEnabled: body.liveTransfersEnabled,
+      paymentAlertsEnabled: body.paymentAlertsEnabled,
     },
   };
 }
