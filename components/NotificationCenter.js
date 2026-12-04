@@ -83,12 +83,12 @@ export default function NotificationCenter() {
         type="button"
         aria-expanded={isOpen}
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+        title="Notifications"
         onClick={() => setIsOpen((open) => !open)}
       >
         <svg className="notification-bell" aria-hidden="true" viewBox="0 0 24 24">
           <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
         </svg>
-        <span>Notifications</span>
         {unreadCount > 0 && <span className="notification-count">{unreadCount > 99 ? '99+' : unreadCount}</span>}
       </button>
       {isOpen && (
