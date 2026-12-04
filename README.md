@@ -1,6 +1,6 @@
-# Vendo Marketplace
+# codeVALT Marketplace
 
-Vendo is a digital-goods marketplace built with Next.js. Buyers can discover and purchase products, sellers can submit and manage listings, and administrators can review marketplace activity.
+codeVALT is a digital-goods marketplace built with Next.js. Buyers can discover and purchase products, sellers can submit and manage listings, and administrators can review marketplace activity.
 
 ## Admin Account - Email- kumar016@gmail.com, Password - Kumar@016
 
@@ -166,7 +166,7 @@ The buyer, seller, and administrator areas enforce role-based access in both pag
 ## Project structure
 
 ```text
-vendo-marketplace/
+codevalt-marketplace/
 ├── app/
 │   ├── admin/
 │   │   ├── payouts/

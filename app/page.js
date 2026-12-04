@@ -52,7 +52,7 @@ export default function Home() {
     <main className="home-page">
       {sessionStatus === 'error' && <p className="auth-error" role="alert">{sessionError} <button type="button" onClick={() => { setSessionError(''); setSessionStatus('checking'); setRetry((value) => value + 1); }}>Try again</button></p>}
       <header className="market-nav home-nav">
-        <Link className="logo" href="/"><span>V</span> VENDO</Link>
+        <Link className="logo" href="/"><span>C</span> codeVALT</Link>
         <nav><Link href="/marketplace">Marketplace</Link><Link href="#roles">For creators</Link><Link href="#platform">Platform</Link></nav>
         <div className="nav-actions"><Link href="/signin">Sign in</Link><Link className="pill-dark" href="/signup">Start selling</Link></div>
       </header>

@@ -29,7 +29,7 @@ export default function Cart() {
 
   return (
     <main className="checkout-shell">
-      <header className="checkout-nav"><Link className="logo" href="/"><span>V</span> VENDO</Link><div><Link href="/marketplace">Continue shopping</Link><Link className="avatar small-avatar" href="/buyer">Account</Link></div></header>
+      <header className="checkout-nav"><Link className="logo" href="/"><span>C</span> codeVALT</Link><div><Link href="/marketplace">Continue shopping</Link><Link className="avatar small-avatar" href="/buyer">Account</Link></div></header>
       <section className="cart-layout">
         <div>
           <p className="overline">YOUR CART</p><h1>Shopping cart <em>{product ? '1 item' : '0 items'}</em></h1>
@@ -38,7 +38,7 @@ export default function Cart() {
           {!loading && !error && !product && <div className="empty-state"><p>Your cart is empty.</p><Link href="/marketplace">Browse the marketplace</Link></div>}
           {product && <article className="cart-item">
             <div className="cart-preview preview-1">{product.productImage&&<img src={product.productImage} alt={`${product.title} preview`} />}<span>{product.category}</span></div>
-            <div className="cart-product"><p>{product.category} · {product.seller || 'Vendo seller'}</p><h2>{product.title}</h2><small>Digital product · Lifetime updates</small></div>
+            <div className="cart-product"><p>{product.category} · {product.seller || 'codeVALT seller'}</p><h2>{product.title}</h2><small>Digital product · Lifetime updates</small></div>
             <strong>{formatCurrency(product.price, product.currency)}</strong>
           </article>}
           {product && <div className="cart-guarantee"><span>✓</span><div><strong>Secure purchase</strong><p>Instant access to your files after successful payment.</p></div></div>}

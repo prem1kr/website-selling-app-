@@ -32,7 +32,7 @@ export default function Marketplace() {
   return (
     <main className="site-page">
       <header className="market-nav">
-        <Link className="logo" href="/"><span>V</span> VENDO</Link>
+        <Link className="logo" href="/"><span>C</span> codeVALT</Link>
         <nav><Link href="/marketplace">Explore</Link><Link href="#categories">Categories</Link><Link href="/seller">Sell</Link></nav>
         <div className="nav-actions"><Link href="/signin">Sign in</Link><Link className="pill-dark" href="/signup">Create account</Link></div>
       </header>

@@ -45,16 +45,16 @@ export default function SignUp() {
   return (
     <main className="auth-shell">
       <section className="auth-brand">
-        <Link className="logo auth-logo" href="/"><span>V</span> VENDO</Link>
+        <Link className="logo auth-logo" href="/"><span>C</span> codeVALT</Link>
         <div className="auth-brand-copy"><p>JOIN THE MARKETPLACE</p><h1>Turn ideas into<br/><em>real opportunities.</em></h1><span>Create a buyer or seller account and get started.</span></div>
         <div className="auth-art"><div/><div/><div/></div>
       </section>
 
       <section className="auth-panel">
         <div className="auth-card signup-card">
-          <div className="auth-mobile-logo"><Link className="logo" href="/"><span>V</span> VENDO</Link></div>
+          <div className="auth-mobile-logo"><Link className="logo" href="/"><span>C</span> codeVALT</Link></div>
           <p className="overline">CREATE ACCOUNT</p>
-          <h2>Join Vendo</h2>
+          <h2>Join codeVALT</h2>
           <p className="auth-subtitle">Choose how you want to use the marketplace.</p>
 
           <div className="role-switch" aria-label="Account type">

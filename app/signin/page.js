@@ -40,14 +40,14 @@ export default function SignIn() {
   return (
     <main className="auth-shell">
       <section className="auth-brand">
-        <Link className="logo auth-logo" href="/"><span>V</span> VENDO</Link>
+        <Link className="logo auth-logo" href="/"><span>C</span> codeVALT</Link>
         <div className="auth-brand-copy"><p>WELCOME BACK</p><h1>Build, discover,<br/><em>and do great work.</em></h1><span>Sign in to manage purchases or grow your seller studio.</span></div>
         <div className="auth-art"><div/><div/><div/></div>
       </section>
 
       <section className="auth-panel">
         <div className="auth-card">
-          <div className="auth-mobile-logo"><Link className="logo" href="/"><span>V</span> VENDO</Link></div>
+          <div className="auth-mobile-logo"><Link className="logo" href="/"><span>C</span> codeVALT</Link></div>
           <p className="overline">ACCOUNT ACCESS</p>
           <h2>Sign in</h2>
           <p className="auth-subtitle">Choose your account type and continue.</p>
@@ -65,7 +65,7 @@ export default function SignIn() {
             <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? 'Signing in…' : `Sign in as ${role}`}</button>
           </form>
 
-          <p className="auth-switch">New to Vendo? <Link href="/signup">Create an account</Link></p>
+          <p className="auth-switch">New to codeVALT? <Link href="/signup">Create an account</Link></p>
         </div>
       </section>
     </main>

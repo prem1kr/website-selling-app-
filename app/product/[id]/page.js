@@ -34,7 +34,7 @@ export default function ProductDetail() {
   return (
     <main className="store-page">
       <header className="market-nav">
-        <Link className="logo" href="/"><span>V</span> VENDO</Link>
+        <Link className="logo" href="/"><span>C</span> codeVALT</Link>
         <nav><Link href="/marketplace">Marketplace</Link><Link href="/buyer/favorites">Favorites</Link><Link href="/seller">Sell</Link></nav>
         <div className="nav-actions"><Link href="/signin">Sign in</Link><Link className="pill-dark" href="/cart">Cart (1)</Link></div>
       </header>
@@ -51,7 +51,7 @@ export default function ProductDetail() {
           <h1>{product.title}</h1>
           <div className="detail-rating"><span>★ {Number(product.rating||0).toFixed(1)} ({product.reviewCount||0} reviews)</span><span>{product.sales} sales</span><span>v{product.version}</span></div>
           <p className="detail-description">{product.description}</p>
-          <div className="seller-line"><div className="avatar">{product.seller?.[0] || 'V'}</div><div><small>Created by</small><strong>{product.seller || 'Vendo seller'}</strong></div><b>✓</b></div>
+          <div className="seller-line"><div className="avatar">{product.seller?.[0] || 'C'}</div><div><small>Created by</small><strong>{product.seller || 'codeVALT seller'}</strong></div><b>✓</b></div>
           <div className="detail-price"><span>One-time purchase</span><strong>{formatCurrency(product.price, product.currency)}</strong></div>
           <Link className="buy-button" href={`/checkout?product=${product.id}`}>Buy now</Link>
           <Link className="cart-button" href={`/cart?product=${product.id}`}>＋ Add to cart</Link>

@@ -22,7 +22,7 @@ export default function AdminLayout({ children }) {
     <RouteGuard requiredRole="admin">
       <main className="dashboard-page admin-page">
         <aside className="sidebar">
-          <Link className="logo" href="/"><span>V</span> VENDO</Link>
+          <Link className="logo" href="/"><span>C</span> codeVALT</Link>
           <nav>
             {links.map(link => <Link className={pathname===link.href?'active':''} href={link.href} key={link.href}>{link.label}</Link>)}
           </nav>

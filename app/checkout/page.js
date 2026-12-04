@@ -66,7 +66,7 @@ export default function Checkout() {
         key: result.keyId,
         amount: result.amount,
         currency: result.currency,
-        name: 'Vendo',
+        name: 'codeVALT',
         description: result.productName,
         order_id: result.orderId,
         prefill: result.prefill,
@@ -103,19 +103,19 @@ export default function Checkout() {
 
   return (
     <main className="checkout-shell">
-      <header className="checkout-nav"><Link className="logo" href="/"><span>V</span> VENDO</Link><div className="checkout-steps"><span className="done">1 Cart</span><span className="active">2 Payment</span><span>3 Complete</span></div></header>
+      <header className="checkout-nav"><Link className="logo" href="/"><span>C</span> codeVALT</Link><div className="checkout-steps"><span className="done">1 Cart</span><span className="active">2 Payment</span><span>3 Complete</span></div></header>
       <section className="checkout-layout">
         <div className="payment-panel">
           <p className="overline">SECURE CHECKOUT</p><h1>Complete your purchase</h1>
           {loading ? <p>Loading product…</p> : product ? <form onSubmit={submit}>
             <h2>{product.title}</h2>
-            <p>Payment details are securely collected by Razorpay. Vendo does not store your payment credentials.</p>
+            <p>Payment details are securely collected by Razorpay. codeVALT does not store your payment credentials.</p>
             {error&&<p className="auth-error" role="alert">{error}</p>}
             <button className="pay-button" type="submit" disabled={submitting}>{submitting?'Opening Razorpay…':`Continue to secure payment · ${formatCurrency(product.price, product.currency)}`}</button>
           </form> : <p className="auth-error" role="alert">{error}</p>}
           {!product&&<Link href="/marketplace">Return to marketplace</Link>}
         </div>
-        <aside className="order-summary checkout-summary"><p>ORDER SUMMARY</p>{product&&<><div className="summary-product"><div className="summary-thumb preview-1"/><div><small>{product.title}</small><strong>Personal license</strong></div></div><div><span>Subtotal</span><strong>{formatCurrency(product.price, product.currency)}</strong></div><div className="summary-total"><span>Total</span><strong>{formatCurrency(product.price, product.currency)}</strong></div></>}<div className="checkout-assurance"><span>✓</span><p><strong>Secure Razorpay checkout</strong><br/>Your payment details are not stored by Vendo.</p></div></aside>
+        <aside className="order-summary checkout-summary"><p>ORDER SUMMARY</p>{product&&<><div className="summary-product"><div className="summary-thumb preview-1"/><div><small>{product.title}</small><strong>Personal license</strong></div></div><div><span>Subtotal</span><strong>{formatCurrency(product.price, product.currency)}</strong></div><div className="summary-total"><span>Total</span><strong>{formatCurrency(product.price, product.currency)}</strong></div></>}<div className="checkout-assurance"><span>✓</span><p><strong>Secure Razorpay checkout</strong><br/>Your payment details are not stored by codeVALT.</p></div></aside>
       </section>
     </main>
   );
