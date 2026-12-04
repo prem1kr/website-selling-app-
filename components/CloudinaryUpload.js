@@ -15,6 +15,9 @@ export default function CloudinaryUpload({
   onUpload,
   onUploadError,
   onUploadingChange,
+  maxFileSize = MAX_FILE_SIZE,
+  maxFileSizeLabel = '500 MB',
+  compact = false,
   showPreview = false,
   uploadState,
   onUploadStateChange,
@@ -34,8 +37,8 @@ export default function CloudinaryUpload({
     if (!file) return;
 
     updateState({ error: '', uploadedFile: '' });
-    if (file.size > MAX_FILE_SIZE) {
-      const message = 'Files must be 500 MB or smaller.';
+    if (file.size > maxFileSize) {
+      const message = `Files must be ${maxFileSizeLabel} or smaller.`;
       updateState({ error: message });
       onUploadError?.(message);
       input.value = '';
@@ -106,7 +109,7 @@ export default function CloudinaryUpload({
         uploadedFile: file.name,
         previewUrl: file.type.startsWith('image/') ? result.secure_url : '',
       });
-      onUpload(uploadedAsset);
+      await onUpload(uploadedAsset);
     } catch (uploadError) {
       const message = uploadError.message || 'Cloudinary upload failed.';
       updateState({ error: message });
@@ -119,12 +122,12 @@ export default function CloudinaryUpload({
   }
 
   return (
-    <div className={className} aria-busy={uploading} style={{ position: 'relative' }}>
-      <input type="file" accept={accept} onChange={handleChange} disabled={uploading} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: uploading ? 'wait' : 'pointer', zIndex: 2 }} />
+    <div className={className} aria-busy={uploading} style={{ position: compact ? 'absolute' : 'relative' }}>
+      <input type="file" accept={accept} aria-label={`Upload ${title}`} onChange={handleChange} disabled={uploading} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: uploading ? 'wait' : 'pointer', zIndex: 2 }} />
       {showPreview && previewUrl && <img src={previewUrl} alt="" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.18, pointerEvents: 'none' }} />}
       <span>{uploading ? '…' : icon}</span>
-      <b>{uploading ? 'Uploading…' : uploadedFile || title}</b>
-      <small className={`upload-feedback${error?' error':uploadedFile?' success':''}`} role={error ? 'alert' : uploadedFile ? 'status' : undefined}>{error ? `Upload failed: ${error}` : uploadedFile ? `${uploadedFile} uploaded successfully.` : hint}</small>
+      {!compact && <b>{uploading ? 'Uploading…' : uploadedFile || title}</b>}
+      {!compact && <small className={`upload-feedback${error?' error':uploadedFile?' success':''}`} role={error ? 'alert' : uploadedFile ? 'status' : undefined}>{error ? `Upload failed: ${error}` : uploadedFile ? `${uploadedFile} uploaded successfully.` : hint}</small>}
     </div>
   );
 }

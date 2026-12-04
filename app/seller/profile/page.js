@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import CloudinaryUpload from '../../../components/CloudinaryUpload';
 import requestJson from '../../../lib/redux/requestJson';
 import {
   clearSellerProfileError,
@@ -11,10 +12,15 @@ import {
   setActiveSellerProfileTab,
   setSellerProfileError,
   setSellerProfileField,
+  setSellerProfileImage,
 } from '../../../lib/features/seller/sellerSlice';
+
+const initialProfileImageUploadState = { uploading: false, error: '', uploadedFile: '', previewUrl: '' };
 
 export default function SellerProfile() {
   const dispatch = useDispatch();
+  const [profileImageUploadState, setProfileImageUploadState] = useState(initialProfileImageUploadState);
+  const [profileImageNotice, setProfileImageNotice] = useState('');
   const [linkedAccountId, setLinkedAccountId] = useState('');
   const [accountSaving, setAccountSaving] = useState(false);
   const [accountError, setAccountError] = useState('');
@@ -55,6 +61,21 @@ export default function SellerProfile() {
     dispatch(setSellerProfileField({ field: event.target.name, value: event.target.value }));
   }
 
+  function changeProfileImageUploadState(changes) {
+    setProfileImageUploadState((current) => ({ ...current, ...changes }));
+    if (changes.uploading) setProfileImageNotice('');
+  }
+
+  async function saveProfileImage(asset) {
+    const result = await requestJson('/api/users/me', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profileImage: asset.url }),
+    });
+    dispatch(setSellerProfileImage(result.user.profileImage));
+    setProfileImageNotice('Profile photo updated.');
+  }
+
   function changeTab(tab) {
     dispatch(setActiveSellerProfileTab(tab));
   }
@@ -85,7 +106,27 @@ export default function SellerProfile() {
       <header className="dashboard-header"><div><p>SELLER ACCOUNT</p><h1>Profile settings</h1></div></header>
       <div className="profile-layout">
         <aside className="panel profile-sidebar">
-          <div className="profile-avatar-wrap"><div className="profile-avatar">AK</div><button title="Change profile photo">📷</button></div>
+          <div className="profile-avatar-wrap">
+            <div className="profile-avatar">
+              {profile?.profileImage
+                ? <img src={profile.profileImage} alt={`${profile.name || 'Seller'} profile`} />
+                : profile?.name?.slice(0, 2).toUpperCase() || 'AK'}
+            </div>
+            <CloudinaryUpload
+              accept="image/jpeg,image/png,image/webp"
+              className="profile-image-upload"
+              compact
+              icon="📷"
+              title="profile photo"
+              maxFileSize={5 * 1024 * 1024}
+              maxFileSizeLabel="5 MB"
+              onUpload={saveProfileImage}
+              uploadState={profileImageUploadState}
+              onUploadStateChange={changeProfileImageUploadState}
+            />
+          </div>
+          {profileImageUploadState.error && <p className="profile-image-feedback error" role="alert">{profileImageUploadState.error}</p>}
+          {profileImageNotice && <p className="profile-image-feedback" role="status">{profileImageNotice}</p>}
           <h2>{profile?.displayName||profile?.name||'Seller profile'}</h2><p>@{profile?.username||'seller'}</p><span className="status verified-status">Seller account</span>
           <div className="profile-menu"><button className={active==='profile'?'active':''} onClick={()=>changeTab('profile')}>◆ Profile</button><button className={active==='store'?'active':''} onClick={()=>changeTab('store')}>▦ Store details</button><button className={active==='payment'?'active':''} onClick={()=>changeTab('payment')}>◉ Receiver payment</button><button className={active==='security'?'active':''} onClick={()=>changeTab('security')}>⚿ Security</button></div>
         </aside>

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useSelector } from 'react-redux';
 import RouteGuard from '../../components/RouteGuard';
 import BrandLogo from '../../components/BrandLogo';
 import LogoutButton from '../../components/LogoutButton';
@@ -9,6 +10,7 @@ import NotificationCenter from '../../components/NotificationCenter';
 
 export default function SellerLayout({ children }) {
   const pathname = usePathname();
+  const profile = useSelector((state) => state.seller.profile);
   const links = [
     { href:'/seller', label:'⌂ Overview' },
     { href:'/seller/add-product', label:'＋ Add product' },
@@ -31,7 +33,7 @@ export default function SellerLayout({ children }) {
             ))}
           </nav>
           <div className="seller-profile">
-            <Link className="seller-profile-info" href="/seller/profile"><div className="avatar">AK</div><div><strong>Seller account</strong><span>Seller account</span></div></Link>
+            <Link className="seller-profile-info" href="/seller/profile"><div className="avatar">{profile?.profileImage ? <img src={profile.profileImage} alt="" /> : profile?.name?.slice(0, 2).toUpperCase() || 'AK'}</div><div><strong>{profile?.displayName || profile?.name || 'Seller account'}</strong><span>Seller account</span></div></Link>
             <LogoutButton />
           </div>
         </aside>

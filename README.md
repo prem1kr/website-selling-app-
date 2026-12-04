@@ -25,6 +25,7 @@ codeVALT is a digital-goods marketplace built with Next.js. Buyers can discover 
 - Save favorites, add products to the cart, and purchase through Razorpay Checkout.
 - View purchases, access downloads, and submit reviews for paid purchases.
 - Receive in-app updates for payment status, refunds, and seller review responses or moderation.
+- Upload and update a profile photo.
 - Customize the site appearance with day/night modes and a user-defined color palette.
 
 ### Sellers
@@ -34,6 +35,7 @@ codeVALT is a digital-goods marketplace built with Next.js. Buyers can discover 
 - Reply to product reviews and flag reviews for administrator attention.
 - View commission-adjusted earnings and request eligible seller payouts.
 - Receive in-app alerts for new orders, product decisions, reviews, and payout status.
+- Upload and update a profile photo.
 
 ### Administrators
 
@@ -99,8 +101,8 @@ Restart the development server after changing environment variables.
 | `RAZORPAY_KEY_SECRET` | Checkout and signature verification | Razorpay API key secret. Keep this server-side. |
 | `RAZORPAY_WEBHOOK_SECRET` | Payment confirmation | Secret configured for the Razorpay webhook endpoint. |
 | `CRON_SECRET` | Automatic seller payouts | Long random bearer secret used by the protected payout runner and internal approval requests. |
-| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Product uploads | Cloudinary cloud name. This value is used in the browser. |
-| `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Product uploads | Cloudinary unsigned upload preset. Configure the preset's allowed formats and limits in Cloudinary. |
+| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Product and profile uploads | Cloudinary cloud name. This value is used in the browser. |
+| `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Product and profile uploads | Cloudinary unsigned upload preset. Configure the preset's allowed formats and limits in Cloudinary. |
 
 Use the placeholders in `.env.example` only as a template. Do not commit `.env.local`, database credentials, Razorpay secrets, or other private credentials. Variables prefixed with `NEXT_PUBLIC_` are exposed to the browser and must not contain secrets.
 
@@ -159,9 +161,9 @@ It converts existing USD product prices to INR and skips products already marked
 
 ### Cloudinary
 
-Configure an unsigned upload preset and set the two Cloudinary environment variables listed above. The seller and administrator product forms use Cloudinary for source ZIPs, images, and demo videos. The current upload control accepts files up to 500 MB.
+Configure an unsigned upload preset and set the two Cloudinary environment variables listed above. The seller and administrator product forms use Cloudinary for source ZIPs, images, and demo videos. Product uploads accept files up to 500 MB; buyer and seller profile photos accept JPEG, PNG, or WebP images up to 5 MB.
 
-**Important:** uploaded assets use Cloudinary URLs, and product records can expose those URLs. The buyer download route checks for a paid purchase, but it does not make the underlying Cloudinary asset private. Treat source packages as publicly retrievable by anyone who obtains the URL. Do not use this setup for confidential or access-controlled files without implementing private or signed asset delivery.
+**Important:** uploaded assets use Cloudinary URLs, and product or profile records can expose those URLs. The buyer download route checks for a paid purchase, but it does not make the underlying Cloudinary asset private. Treat source packages as publicly retrievable by anyone who obtains the URL. Do not use this setup for confidential or access-controlled files without implementing private or signed asset delivery.
 
 ## Application routes
 
