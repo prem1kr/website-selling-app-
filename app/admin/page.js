@@ -4,10 +4,7 @@ import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import Link from 'next/link';
 import { convertToInr, formatCurrency, formatCurrencyGroups } from '../../lib/currency';
-import {
-  fetchAdminOverview,
-  updateAdminSubmission,
-} from '../../lib/features/admin/adminSlice';
+import {fetchAdminOverview,updateAdminSubmission} from '../../lib/features/admin/adminSlice';
 
 export default function AdminDashboard() {
   const dispatch = useDispatch();
