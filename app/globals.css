@@ -356,7 +356,7 @@ html[data-theme-ready='true'] input:not([type='checkbox']):not([type='radio']):n
 @media(max-width:760px){.admin-payout-account-row,.admin-payout-request-row,.seller-payout-row{grid-template-columns:1fr}.admin-payout-account-row input{grid-column:auto}.payout-overview{grid-template-columns:1fr}.payout-balance{grid-column:auto}}
 html[data-theme-ready='true'] .admin-page .row-action{background:var(--surface);color:var(--ink);border-color:var(--line)}
 
-.sidebar .seller-profile{display:flex;flex-direction:column;align-items:stretch;gap:12px}
-.admin-page .sidebar .seller-profile{display:flex}
+.sidebar .seller-profile{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin-top:auto;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.admin-page .sidebar .seller-profile{display:flex;margin-top:auto;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
 .seller-profile-info{display:flex;align-items:center;gap:10px;min-width:0}
 .sidebar .seller-profile .sidebar-logout-wrap{width:100%;margin-top:0}
