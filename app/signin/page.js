@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import BrandLogo from '../../components/BrandLogo';
 
 export default function SignIn() {
   const router = useRouter();
@@ -40,14 +41,14 @@ export default function SignIn() {
   return (
     <main className="auth-shell">
       <section className="auth-brand">
-        <Link className="logo auth-logo" href="/"><span>C</span> codeVALT</Link>
+        <Link className="logo auth-logo" href="/" aria-label="codeVALT home"><BrandLogo variant="light" /></Link>
         <div className="auth-brand-copy"><p>WELCOME BACK</p><h1>Build, discover,<br/><em>and do great work.</em></h1><span>Sign in to manage purchases or grow your seller studio.</span></div>
         <div className="auth-art"><div/><div/><div/></div>
       </section>
 
       <section className="auth-panel">
         <div className="auth-card">
-          <div className="auth-mobile-logo"><Link className="logo" href="/"><span>C</span> codeVALT</Link></div>
+          <div className="auth-mobile-logo"><Link className="logo auth-logo" href="/" aria-label="codeVALT home"><BrandLogo /></Link></div>
           <p className="overline">ACCOUNT ACCESS</p>
           <h2>Sign in</h2>
           <p className="auth-subtitle">Choose your account type and continue.</p>

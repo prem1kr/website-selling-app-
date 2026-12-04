@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import RouteGuard from '../../components/RouteGuard';
+import BrandLogo from '../../components/BrandLogo';
 import LogoutButton from '../../components/LogoutButton';
 
 export default function BuyerLayout({ children }) {
@@ -20,7 +21,7 @@ export default function BuyerLayout({ children }) {
     <RouteGuard requiredRole="buyer">
       <main className="dashboard-page">
         <aside className="sidebar">
-          <Link className="logo" href="/"><span>C</span> codeVALT</Link>
+          <Link className="logo" href="/" aria-label="codeVALT home"><BrandLogo /></Link>
           <nav>{links.map(link=><Link className={pathname===link.href?'active':''} href={link.href} key={link.href}>{link.label}</Link>)}</nav>
           <Link className="seller-profile" href="/buyer/profile"><div className="avatar buyer-avatar">SM</div><div><strong>Buyer account</strong><span>Buyer account</span></div></Link>
           <LogoutButton />

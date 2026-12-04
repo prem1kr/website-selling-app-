@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import BrandLogo from '../../components/BrandLogo';
 import { formatCurrency } from '../../lib/currency';
 
 export default function Cart() {
@@ -29,7 +30,7 @@ export default function Cart() {
 
   return (
     <main className="checkout-shell">
-      <header className="checkout-nav"><Link className="logo" href="/"><span>C</span> codeVALT</Link><div><Link href="/marketplace">Continue shopping</Link><Link className="avatar small-avatar" href="/buyer">Account</Link></div></header>
+      <header className="checkout-nav"><Link className="logo" href="/" aria-label="codeVALT home"><BrandLogo /></Link><div><Link href="/marketplace">Continue shopping</Link><Link className="avatar small-avatar" href="/buyer">Account</Link></div></header>
       <section className="cart-layout">
         <div>
           <p className="overline">YOUR CART</p><h1>Shopping cart <em>{product ? '1 item' : '0 items'}</em></h1>

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import BrandLogo from '../../../components/BrandLogo';
 import { formatCurrency } from '../../../lib/currency';
 
 export default function ProductDetail() {
@@ -34,7 +35,7 @@ export default function ProductDetail() {
   return (
     <main className="store-page">
       <header className="market-nav">
-        <Link className="logo" href="/"><span>C</span> codeVALT</Link>
+        <Link className="logo" href="/" aria-label="codeVALT home"><BrandLogo /></Link>
         <nav><Link href="/marketplace">Marketplace</Link><Link href="/buyer/favorites">Favorites</Link><Link href="/seller">Sell</Link></nav>
         <div className="nav-actions"><Link href="/signin">Sign in</Link><Link className="pill-dark" href="/cart">Cart (1)</Link></div>
       </header>

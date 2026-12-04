@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import BrandLogo from '../../components/BrandLogo';
 import { formatCurrency } from '../../lib/currency';
 
 let razorpayScriptPromise;
@@ -103,7 +104,7 @@ export default function Checkout() {
 
   return (
     <main className="checkout-shell">
-      <header className="checkout-nav"><Link className="logo" href="/"><span>C</span> codeVALT</Link><div className="checkout-steps"><span className="done">1 Cart</span><span className="active">2 Payment</span><span>3 Complete</span></div></header>
+      <header className="checkout-nav"><Link className="logo" href="/" aria-label="codeVALT home"><BrandLogo /></Link><div className="checkout-steps"><span className="done">1 Cart</span><span className="active">2 Payment</span><span>3 Complete</span></div></header>
       <section className="checkout-layout">
         <div className="payment-panel">
           <p className="overline">SECURE CHECKOUT</p><h1>Complete your purchase</h1>

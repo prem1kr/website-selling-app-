@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import BrandLogo from '../../components/BrandLogo';
 
 export default function SignUp() {
   const router = useRouter();
@@ -45,14 +46,14 @@ export default function SignUp() {
   return (
     <main className="auth-shell">
       <section className="auth-brand">
-        <Link className="logo auth-logo" href="/"><span>C</span> codeVALT</Link>
+        <Link className="logo auth-logo" href="/" aria-label="codeVALT home"><BrandLogo variant="light" /></Link>
         <div className="auth-brand-copy"><p>JOIN THE MARKETPLACE</p><h1>Turn ideas into<br/><em>real opportunities.</em></h1><span>Create a buyer or seller account and get started.</span></div>
         <div className="auth-art"><div/><div/><div/></div>
       </section>
 
       <section className="auth-panel">
         <div className="auth-card signup-card">
-          <div className="auth-mobile-logo"><Link className="logo" href="/"><span>C</span> codeVALT</Link></div>
+          <div className="auth-mobile-logo"><Link className="logo auth-logo" href="/" aria-label="codeVALT home"><BrandLogo /></Link></div>
           <p className="overline">CREATE ACCOUNT</p>
           <h2>Join codeVALT</h2>
           <p className="auth-subtitle">Choose how you want to use the marketplace.</p>
