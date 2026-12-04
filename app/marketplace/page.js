@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import BrandLogo from '../../components/BrandLogo';
+import ProductPreview from '../../components/ProductPreview';
 import { formatCurrency } from '../../lib/currency';
 
 export default function Marketplace() {
@@ -13,7 +14,7 @@ export default function Marketplace() {
   const categories = ['All products','Websites','Mobile apps','Dashboards','UI kits','Source code'];
 
   useEffect(() => {
-    fetch('/api/products')
+    fetch('/api/products', { cache: 'no-store' })
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Unable to load products.');
@@ -56,7 +57,7 @@ export default function Marketplace() {
         {error && <p className="empty-state" role="alert">{error}</p>}
         {visibleProducts.map((product, i) => (
           <Link className="product-card" href={`/product/${product.id}`} key={product.id}>
-            <div className={`product-preview preview-${i + 1}`}><span className="preview-badge">{product.badge}</span><div className="preview-window"><span/><span/><span/></div></div>
+            <ProductPreview product={product} className={`preview-${i + 1}`} />
             <div className="product-info"><p>{product.category}</p><h2>{product.title}</h2><div className="product-meta"><span>★ {product.rating}</span><span>{product.sales} sales</span><strong>{formatCurrency(product.price, product.currency)}</strong></div></div>
           </Link>
         ))}
