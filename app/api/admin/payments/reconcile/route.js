@@ -23,7 +23,13 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Administrator access required.' }, { status: user ? 403 : 401 });
     }
 
-    const { orderId } = await request.json();
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'A valid payment order is required.' }, { status: 400 });
+    }
+    const { orderId } = body || {};
     if (!mongoose.Types.ObjectId.isValid(orderId)) {
       return NextResponse.json({ error: 'A valid payment order is required.' }, { status: 400 });
     }
@@ -67,8 +73,9 @@ export async function POST(request) {
         },
       );
       return NextResponse.json({
+        error: message,
         data: { status: 'mismatch', message, paymentStatus: payment.status, transferStatus: '' },
-      });
+      }, { status: 409 });
     }
 
     let payoutMessage = 'Captured payment matches the marketplace order.';
@@ -99,13 +106,14 @@ export async function POST(request) {
           : 'No Razorpay transfer exists for this payout.';
         await saveReconciliation(order._id, unresolved || payout.razorpayTransferId ? 'mismatch' : 'matched', payoutMessage);
         return NextResponse.json({
+          ...(unresolved || payout.razorpayTransferId ? { error: payoutMessage } : {}),
           data: {
             status: unresolved || payout.razorpayTransferId ? 'mismatch' : 'matched',
             message: payoutMessage,
             paymentStatus: payment.status,
             transferStatus: '',
           },
-        });
+        }, { status: unresolved || payout.razorpayTransferId ? 409 : 200 });
       }
 
       const transferMatches = transfer.entity === 'transfer'

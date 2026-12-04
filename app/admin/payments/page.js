@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import './payments.css';
 import { formatCurrency } from '../../../lib/currency';
+import { toRefundPaise } from '../../../lib/payments';
 import requestJson from '../../../lib/redux/requestJson';
 
 function statusClass(status) {
@@ -16,7 +17,7 @@ export default function AdminPayments() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [actionMessage, setActionMessage] = useState('');
+  const [actionFeedback, setActionFeedback] = useState(null);
   const [busyAction, setBusyAction] = useState('');
   const [refundAmounts, setRefundAmounts] = useState({});
   const [refundReasons, setRefundReasons] = useState({});
@@ -43,17 +44,20 @@ export default function AdminPayments() {
     const actionId = `reconcile-${order.id}`;
     setBusyAction(actionId);
     setError('');
-    setActionMessage('');
+    setActionFeedback(null);
     try {
       const result = await requestJson('/api/admin/payments/reconcile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderId: order.id }),
       });
-      setActionMessage(result.data.message);
+      setActionFeedback({
+        kind: result.data.status === 'matched' ? 'success' : 'warning',
+        message: result.data.message || `Payment reconciliation: ${result.data.status}.`,
+      });
       await loadPayments();
     } catch (requestError) {
-      setError(requestError.message);
+      setActionFeedback({ kind: 'error', message: requestError.message });
       await loadPayments();
     } finally {
       setBusyAction('');
@@ -61,10 +65,19 @@ export default function AdminPayments() {
   }
 
   async function createRefund(order) {
+    setError('');
     const amount = refundAmounts[order.id] ?? order.refundableAmount;
     const reason = (refundReasons[order.id] || '').trim();
-    if (!reason) {
-      setError('Enter a reason for the refund.');
+    const amountPaise = toRefundPaise(amount);
+    if (!amountPaise || amountPaise > Math.round(order.refundableAmount * 100)) {
+      setActionFeedback({
+        kind: 'error',
+        message: `Enter a refund amount from ₹1.00 up to ${formatCurrency(order.refundableAmount, order.currency)} with no more than two decimal places.`,
+      });
+      return;
+    }
+    if (!reason || reason.length > 256) {
+      setActionFeedback({ kind: 'error', message: 'Enter a reason for the refund (1–256 characters).' });
       return;
     }
     const recoveryNote = ['processing', 'pending', 'processed', 'needs_review', 'reversed', 'partially_reversed'].includes(order.payoutStatus)
@@ -75,17 +88,20 @@ export default function AdminPayments() {
     const actionId = `refund-${order.id}`;
     setBusyAction(actionId);
     setError('');
-    setActionMessage('');
+    setActionFeedback(null);
     try {
       const result = await requestJson('/api/admin/payments/refunds', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderId: order.id, amount, reason }),
       });
-      setActionMessage(`Refund ${result.data.refundId || result.data.id} is ${result.data.status}.`);
+      setActionFeedback({
+        kind: ['failed', 'needs_review'].includes(result.data.status) ? 'warning' : 'success',
+        message: `Refund ${result.data.refundId || result.data.id} is ${result.data.status}.`,
+      });
       await loadPayments();
     } catch (requestError) {
-      setError(requestError.message);
+      setActionFeedback({ kind: 'error', message: requestError.message });
       await loadPayments();
     } finally {
       setBusyAction('');
@@ -96,13 +112,16 @@ export default function AdminPayments() {
     if (!window.confirm('Retry this refund using its existing Razorpay idempotency key?')) return;
     setBusyAction(`retry-refund-${refund.id}`);
     setError('');
-    setActionMessage('');
+    setActionFeedback(null);
     try {
       const result = await requestJson(`/api/admin/payments/refunds/${refund.id}/retry`, { method: 'POST' });
-      setActionMessage(`Refund ${result.data.refundId} is ${result.data.status}.`);
+      setActionFeedback({
+        kind: ['failed', 'needs_review'].includes(result.data.status) ? 'warning' : 'success',
+        message: `Refund ${result.data.refundId} is ${result.data.status}.`,
+      });
       await loadPayments();
     } catch (requestError) {
-      setError(requestError.message);
+      setActionFeedback({ kind: 'error', message: requestError.message });
       await loadPayments();
     } finally {
       setBusyAction('');
@@ -117,17 +136,17 @@ export default function AdminPayments() {
     }
     setBusyAction(`recovery-${refund.id}`);
     setError('');
-    setActionMessage('');
+    setActionFeedback(null);
     try {
       await requestJson(`/api/admin/payments/refunds/${refund.id}/recovery`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ notes }),
       });
-      setActionMessage('Seller-recovery review recorded.');
+      setActionFeedback({ kind: 'success', message: 'Seller-recovery review recorded.' });
       await loadPayments();
     } catch (requestError) {
-      setError(requestError.message);
+      setActionFeedback({ kind: 'error', message: requestError.message });
     } finally {
       setBusyAction('');
     }
@@ -137,13 +156,13 @@ export default function AdminPayments() {
     if (!window.confirm('Check Razorpay transfer history and retry only if no transfer exists?')) return;
     setBusyAction(`retry-payout-${payout.id}`);
     setError('');
-    setActionMessage('');
+    setActionFeedback(null);
     try {
       await requestJson(`/api/admin/payouts/${payout.id}/retry`, { method: 'POST' });
-      setActionMessage('No matching transfer was found. The payout is queued for admin approval.');
+      setActionFeedback({ kind: 'success', message: 'No matching transfer was found. The payout is queued for admin approval.' });
       await loadPayments();
     } catch (requestError) {
-      setError(requestError.message);
+      setActionFeedback({ kind: 'error', message: requestError.message });
       await loadPayments();
     } finally {
       setBusyAction('');
@@ -159,7 +178,15 @@ export default function AdminPayments() {
         </button>
       </header>
       {error && <p className="empty-state" role="alert">{error}</p>}
-      {actionMessage && <p className="profile-toast" role="status">{actionMessage}</p>}
+      {actionFeedback && (
+        <p
+          className={`payment-action-feedback ${actionFeedback.kind}`}
+          role={actionFeedback.kind === 'error' ? 'alert' : 'status'}
+          aria-live={actionFeedback.kind === 'error' ? 'assertive' : 'polite'}
+        >
+          {actionFeedback.message}
+        </p>
+      )}
 
       {data && (
         <>
@@ -201,17 +228,26 @@ export default function AdminPayments() {
                   <span><b>{order.buyerName}</b><small>{order.buyerEmail}</small><small>{order.productTitle}</small><small>{new Date(order.paidAt).toLocaleDateString()} · {order.paymentId}</small></span>
                   <span><b>{formatCurrency(order.amount, order.currency)}</b><small>Commission: {formatCurrency(order.commissionAmount || 0, order.currency)} ({order.commissionRate ?? 0}%)</small><small>Retained in platform account</small></span>
                   <span><strong>{formatCurrency(order.refundedAmount, order.currency)}</strong><small>Remaining: {formatCurrency(order.refundableAmount, order.currency)}</small><small className={statusClass(order.refundStatus)}>{order.refundStatus}</small></span>
-                  <span><small>Payment: {order.reconciliationStatus}</small><small>Payout: {order.payoutStatus}</small><small>{order.reconciliationMessage || 'Not reconciled yet'}</small><button className="row-action" type="button" disabled={busyAction === `reconcile-${order.id}`} onClick={() => reconcile(order)}>{busyAction === `reconcile-${order.id}` ? 'Checking…' : 'Reconcile'}</button></span>
+                  <span>
+                    <small>Payment: {order.reconciliationStatus}</small>
+                    <small>Payout: {order.payoutStatus}</small>
+                    <small>{order.reconciliationMessage || 'Not reconciled yet'}</small>
+                    <button className="row-action" type="button" aria-label={`Reconcile payment for ${order.productTitle}`} aria-busy={busyAction === `reconcile-${order.id}`} disabled={busyAction === `reconcile-${order.id}`} onClick={() => reconcile(order)}>
+                      {busyAction === `reconcile-${order.id}` ? 'Checking Razorpay…' : 'Reconcile'}
+                    </button>
+                  </span>
                   <span className="payment-action-cell">
                     {canRefund && (
                       <>
                         <label>Refund amount
-                          <input type="number" min="1" max={order.refundableAmount} step="0.01" value={amount} onChange={(event) => setRefundAmounts((current) => ({ ...current, [order.id]: event.target.value }))} />
+                          <input type="number" min="1" max={order.refundableAmount} step="0.01" required inputMode="decimal" aria-label={`Refund amount for ${order.productTitle}`} value={amount} onChange={(event) => setRefundAmounts((current) => ({ ...current, [order.id]: event.target.value }))} />
                         </label>
                         <label>Reason
-                          <input type="text" maxLength="256" placeholder="Reason for refund" value={refundReasons[order.id] || ''} onChange={(event) => setRefundReasons((current) => ({ ...current, [order.id]: event.target.value }))} />
+                          <input type="text" maxLength="256" required placeholder="Reason for refund" aria-label={`Reason for refund for ${order.productTitle}`} value={refundReasons[order.id] || ''} onChange={(event) => setRefundReasons((current) => ({ ...current, [order.id]: event.target.value }))} />
                         </label>
-                        <button className="row-action" type="button" disabled={busyAction === `refund-${order.id}`} onClick={() => createRefund(order)}>{busyAction === `refund-${order.id}` ? 'Submitting…' : 'Create refund'}</button>
+                        <button className="row-action" type="button" aria-busy={busyAction === `refund-${order.id}`} disabled={busyAction === `refund-${order.id}`} onClick={() => createRefund(order)}>
+                          {busyAction === `refund-${order.id}` ? 'Submitting refund…' : 'Create refund'}
+                        </button>
                       </>
                     )}
                     {!canRefund && order.refundableAmount > 0 && <small>{order.currency !== 'INR' ? 'Use the Razorpay Dashboard for this currency.' : 'Refund is already pending review.'}</small>}

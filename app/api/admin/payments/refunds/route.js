@@ -7,6 +7,7 @@ import Refund from '../../../../../lib/db/models/Refund';
 import { getPlatformSettings } from '../../../../../lib/db/platform-settings';
 import { getRazorpayCredentials, getRazorpayMode, razorpayRequest } from '../../../../../lib/razorpay';
 import { syncRefundStatus } from '../../../../../lib/db/sync-refund-status';
+import { toRefundPaise } from '../../../../../lib/payments';
 
 function isLivePaymentActionBlocked(settings, keyId) {
   const mode = getRazorpayMode(keyId);
@@ -15,14 +16,6 @@ function isLivePaymentActionBlocked(settings, keyId) {
     return 'Live Razorpay actions are disabled in Admin Settings.';
   }
   return '';
-}
-
-function toRefundPaise(value) {
-  const amount = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  const paise = Math.round(amount * 100);
-  if (!Number.isSafeInteger(paise) || paise < 100 || Math.abs(amount * 100 - paise) > 0.000001) return null;
-  return paise;
 }
 
 export async function POST(request) {
@@ -35,7 +28,12 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Administrator access required.' }, { status: user ? 403 : 401 });
     }
 
-    const body = await request.json();
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'A valid refund request is required.' }, { status: 400 });
+    }
     if (!mongoose.Types.ObjectId.isValid(body?.orderId)) {
       return NextResponse.json({ error: 'A valid paid order is required.' }, { status: 400 });
     }
@@ -58,6 +56,13 @@ export async function POST(request) {
     }
     if (order.refundLockId) {
       return NextResponse.json({ error: 'A refund for this order is already being processed or requires review.' }, { status: 409 });
+    }
+    const refundableAmountPaise = Math.max(
+      0,
+      Math.round(order.amount * 100) - (order.refundedAmountPaise || 0),
+    );
+    if (amountPaise > refundableAmountPaise) {
+      return NextResponse.json({ error: 'The requested amount exceeds the marketplace refundable balance.' }, { status: 409 });
     }
     if (order.payoutStatus === 'processing') {
       return NextResponse.json({ error: 'A seller transfer is currently being submitted. Reconcile it before issuing a refund.' }, { status: 409 });
@@ -123,7 +128,7 @@ export async function POST(request) {
     if (
       !response.id
       || (response.payment_id && response.payment_id !== order.razorpayPaymentId)
-      || (response.amount && response.amount !== amountPaise)
+      || (response.amount !== undefined && response.amount !== amountPaise)
     ) {
       await syncRefundStatus(refundRecord._id, 'needs_review', {
         razorpayRefundId: response.id || '',

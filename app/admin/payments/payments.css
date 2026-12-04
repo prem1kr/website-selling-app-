@@ -9,6 +9,10 @@
 .admin-payments .payment-ledger-head,.admin-payments .payment-secondary-head{min-height:42px;color:#77796f;font-size:10px;text-transform:uppercase;letter-spacing:.07em}
 .admin-payments .payment-ledger-row,.admin-payments .payment-secondary-row{min-height:98px;border-top:1px solid #efefe9;font-size:12px}
 .admin-payments .payment-action-cell{display:flex;flex-direction:column;gap:7px}
+.admin-payments .payment-action-feedback{margin:0 0 12px;padding:12px 14px;border:1px solid #dedfd6;border-radius:7px;font-size:12px;line-height:1.5}
+.admin-payments .payment-action-feedback.success{border-color:#cdddb1;background:#f2f7e9;color:#45620e}
+.admin-payments .payment-action-feedback.warning{border-color:#ead6a9;background:#fff8e9;color:#805813}
+.admin-payments .payment-action-feedback.error{border-color:#e8c1bc;background:#fff1ef;color:#923b34}
 .admin-payments .payment-action-cell label{display:flex;flex-direction:column;gap:4px;font-size:10px;font-weight:700}
 .admin-payments .payment-action-cell input{width:100%;height:34px;border:1px solid #dedfd6;border-radius:6px;padding:0 8px}
 .admin-payments .payment-recovery-actions{display:flex;flex-direction:column;align-items:flex-start;gap:7px}
