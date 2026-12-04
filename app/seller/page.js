@@ -35,7 +35,30 @@ export default function SellerDashboard() {
         <article className="panel revenue-panel"><div className="panel-heading"><div><p>Revenue</p><h2>Paid sales</h2></div><span>Monthly · INR · last 12 months</span></div><div className="chart" role="img" aria-label="Monthly INR revenue from paid sales for the last 12 months"><div className="chart-lines"><span/><span/><span/><span/></div><div className="bars">{monthlyRevenue.map(month=><i key={month.key} title={`${month.label}: ${formatCurrency(month.amount)} · ${month.sales} paid sales`} aria-label={`${month.label}: ${formatCurrency(month.amount)}, ${month.sales} paid sales`} style={{height:maxMonthlyRevenue?`${(month.amount/maxMonthlyRevenue)*82}%`:'0%'}}/> )}</div><div className="chart-months">{monthly.map(month=><span key={month.key}>{month.label}</span>)}</div></div></article>
         <article className="panel products-panel"><div className="panel-heading"><div><p>Top products</p><h2>Performance</h2></div></div>{topProducts.map(product=><div className="mini-product" key={product.id}><div className="mini-thumb">{product.productImage&&<img src={product.productImage} alt={`${product.title} preview`} />}</div><div><strong>{product.title}</strong><span>{product.sales} paid sales</span></div><b>{formatCurrencyGroups(product.revenueByCurrency||[{currency:product.currency||'INR',amount:product.revenue||0}])||formatCurrency(0,product.currency)}</b></div>)}{dashboardStatus==='succeeded'&&topProducts.length===0&&<p className="empty-state">Add a product to get started.</p>}</article>
       </section>
-      <section className="panel orders-panel" id="orders"><div className="panel-heading"><div><p>Recent sales</p><h2>Latest orders</h2></div><Link href="/seller/orders">View all</Link></div><div className="table-head"></div>{orders.slice(0,5).map(order=><div className="table-row" key={order.id}><span><i className="row-avatar">{order.buyer?.[0]||'B'}</i><b>{order.buyer||'Buyer'}</b></span><span>{order.product}</span><span>{formatCurrency(order.amount,order.currency)}</span><span className={order.status==='paid'?'status':'status review'}>{order.status}</span></div>)}</section>
+      <section className="panel orders-panel latest-orders-panel" id="orders">
+        <div className="panel-heading"><div><p>Recent sales</p><h2>Latest orders</h2></div><Link href="/seller/orders">View all</Link></div>
+        <div className="latest-orders-scroll">
+          <table className="latest-orders-table" aria-label="Latest orders">
+            <thead>
+              <tr><th scope="col">Customer</th><th scope="col">Product</th><th scope="col">Order ID</th><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody>
+              {orders.slice(0, 5).map((order) => (
+                <tr key={order.id}>
+                  <td><span className="latest-order-customer"><i className="row-avatar">{order.buyer?.[0] || 'B'}</i><span><b>{order.buyer || 'Buyer'}</b><small>{order.buyerEmail}</small></span></span></td>
+                  <td>{order.product}</td>
+                  <td>#{order.id.slice(-8).toUpperCase()}</td>
+                  <td>{new Date(order.createdAt).toLocaleDateString()}</td>
+                  <td><strong>{formatCurrency(order.amount, order.currency)}</strong></td>
+                  <td><span className={`latest-order-status ${order.status}`}>{order.status}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {dashboardStatus === 'loading' && orders.length === 0 && <p className="latest-orders-empty">Loading latest orders…</p>}
+          {dashboardStatus === 'succeeded' && orders.length === 0 && <p className="latest-orders-empty">No sales yet.</p>}
+        </div>
+      </section>
     </section>
   );
 }
