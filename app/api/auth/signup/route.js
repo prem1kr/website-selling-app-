@@ -4,6 +4,7 @@ import connectToDatabase from '../../../../lib/db/mongoose';
 import User from '../../../../lib/db/models/User';
 import { publicUser, startSession } from '../../../../lib/auth/session';
 import { getPlatformSettings } from '../../../../lib/db/platform-settings';
+import { notifyAdmins, notifyUsers } from '../../../../lib/notifications/create-notification';
 
 export async function POST(request) {
   const body = await request.json();
@@ -28,6 +29,24 @@ export async function POST(request) {
     const settings = await getPlatformSettings();
     const sellerApproved = role !== 'seller' || !settings.sellerApproval;
     const user = await User.create({ name, email, passwordHash, role, displayName: name, sellerApproved });
+    if (role === 'seller' && !sellerApproved) {
+      await Promise.all([
+        notifyUsers([user._id], {
+          type: 'seller_approval',
+          title: 'Seller application received',
+          message: 'Your seller account is awaiting administrator approval.',
+          href: '/seller',
+          dedupeKey: `seller-application:${user._id}`,
+        }),
+        notifyAdmins({
+          type: 'seller_signup',
+          title: 'Seller approval required',
+          message: `${user.name} registered as a seller and needs approval.`,
+          href: '/admin/sellers',
+          dedupeKey: `seller-signup:${user._id}`,
+        }),
+      ]);
+    }
     const response = NextResponse.json({ user: publicUser(user) }, { status: 201 });
     return startSession(response, user._id);
   } catch (error) {

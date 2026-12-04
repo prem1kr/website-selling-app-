@@ -5,6 +5,7 @@ import Product from '../../../../lib/db/models/Product';
 import { getCurrentUser, hasRole } from '../../../../lib/auth/session';
 import { serializeProduct } from '../../../../lib/db/serializers';
 import { getPlatformSettings } from '../../../../lib/db/platform-settings';
+import { notifyAdmins, notifyUsers } from '../../../../lib/notifications/create-notification';
 
 async function findAccessibleProduct(id, user) {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
@@ -47,6 +48,7 @@ export async function PATCH(request, { params }) {
     if (!product || (user.role !== 'admin' && String(product.sellerId) !== String(user._id))) {
       return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
     }
+    const previousStatus = product.status;
 
     const body = await request.json();
     const settings = await getPlatformSettings();
@@ -76,6 +78,36 @@ export async function PATCH(request, { params }) {
     }
     product.lastUpdated = new Date().toLocaleDateString();
     await product.save();
+    if (user.role === 'seller' && product.status === 'Review') {
+      await notifyAdmins({
+        type: 'product_submitted',
+        title: 'Product needs review',
+        message: `"${product.title}" was updated and is awaiting moderation.`,
+        href: '/admin/products',
+        dedupeKey: `product-submitted:${product._id}:${product.updatedAt.getTime()}`,
+      });
+    } else if (user.role === 'admin' && previousStatus !== product.status && product.sellerId) {
+      const moderationNotification = product.status === 'Published'
+        ? {
+          type: 'product_approved',
+          title: 'Product approved',
+          message: `"${product.title}" is now published in the marketplace.`,
+        }
+        : product.status === 'Rejected'
+          ? {
+            type: 'product_rejected',
+            title: 'Product not approved',
+            message: `"${product.title}" was not approved. Review the listing in your products.`,
+          }
+          : null;
+      if (moderationNotification) {
+        await notifyUsers([product.sellerId], {
+          ...moderationNotification,
+          href: '/seller/products',
+          dedupeKey: `product-status:${product._id}:${product.status}:${product.updatedAt.getTime()}`,
+        });
+      }
+    }
     return NextResponse.json({ data: serializeProduct(product, { includeSourceFile: true }) });
   } catch (error) {
     console.error('Product update failed:', error);

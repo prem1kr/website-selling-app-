@@ -9,6 +9,8 @@ import WebhookEvent from '../../../../lib/db/models/WebhookEvent';
 import markRazorpayOrderPaid from '../../../../lib/db/mark-razorpay-order-paid';
 import { verifyHmacSignature } from '../../../../lib/razorpay';
 import { syncRefundStatus } from '../../../../lib/db/sync-refund-status';
+import { notifyPayoutStatus } from '../../../../lib/notifications/payout-notifications';
+import { notifyAdmins, notifyUsers } from '../../../../lib/notifications/create-notification';
 
 export const runtime = 'nodejs';
 
@@ -80,6 +82,26 @@ export async function POST(request) {
         throw error;
       }
       if (order) await markRazorpayOrderPaid(payment.order_id, payment.id);
+    } else if (event.event === 'payment.failed') {
+      const payment = event.payload?.payment?.entity;
+      if (!payment?.id || !payment.order_id) {
+        const error = new Error('Razorpay failed-payment event is incomplete.');
+        error.statusCode = 400;
+        throw error;
+      }
+      const order = await Order.findOne({
+        razorpayOrderId: payment.order_id,
+        status: 'pending',
+      }).select('buyerId productTitle').lean();
+      if (order) {
+        await notifyUsers([order.buyerId], {
+          type: 'payment_failed',
+          title: 'Payment attempt failed',
+          message: `Your payment attempt for "${order.productTitle}" was not completed.`,
+          href: '/buyer/purchases',
+          dedupeKey: `payment-failed:${payment.id}`,
+        });
+      }
     } else if (['transfer.processed', 'transfer.failed', 'transfer.reversed', 'transfer.partially_reversed'].includes(event.event)) {
       const transfer = event.payload?.transfer?.entity;
       if (!transfer?.id) {
@@ -133,6 +155,7 @@ export async function POST(request) {
               },
             },
           );
+          await notifyPayoutStatus(payout, status, transfer.id);
         }
       }
     } else if (['refund.created', 'refund.processed', 'refund.failed'].includes(event.event)) {
@@ -159,6 +182,39 @@ export async function POST(request) {
           error: refund.error?.description || '',
           paymentAmountRefunded: event.payload?.payment?.entity?.amount_refunded,
         });
+      } else if (refund.payment_id) {
+        const order = await Order.findOne({ razorpayPaymentId: refund.payment_id })
+          .select('buyerId productTitle')
+          .lean();
+        if (order) {
+          const status = event.event === 'refund.processed' || refund.status === 'processed'
+            ? 'processed'
+            : event.event === 'refund.failed' || refund.status === 'failed'
+              ? 'failed'
+              : 'pending';
+          const dedupeKey = `external-refund:${refund.id}:${status}`;
+          const message = status === 'processed'
+            ? `A refund for "${order.productTitle}" was processed by Razorpay.`
+            : status === 'failed'
+              ? `A refund for "${order.productTitle}" failed and needs review.`
+              : `A refund for "${order.productTitle}" was initiated in Razorpay.`;
+          await Promise.all([
+            notifyUsers([order.buyerId], {
+              type: 'refund_update',
+              title: status === 'processed' ? 'Refund processed' : status === 'failed' ? 'Refund unsuccessful' : 'Refund initiated',
+              message,
+              href: '/buyer/purchases',
+              dedupeKey,
+            }),
+            notifyAdmins({
+              type: 'refund_update',
+              title: 'Razorpay dashboard refund',
+              message: `An external refund for "${order.productTitle}" needs reconciliation.`,
+              href: '/admin/payments',
+              dedupeKey,
+            }),
+          ]);
+        }
       }
     }
     await WebhookEvent.updateOne(

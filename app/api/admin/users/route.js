@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import connectToDatabase from '../../../../lib/db/mongoose';
 import User from '../../../../lib/db/models/User';
 import { getCurrentUser, hasRole, publicUser } from '../../../../lib/auth/session';
+import { notifyUsers } from '../../../../lib/notifications/create-notification';
 
 export async function GET(request) {
   try {
@@ -50,6 +51,21 @@ export async function PATCH(request) {
     if (email !== undefined) updates.email = String(email).trim().toLowerCase();
     if (phone !== undefined) updates.phone = String(phone).trim();
     const updatedUser = await User.findByIdAndUpdate(userId, updates, { new: true, runValidators: true });
+    if (
+      typeof sellerApproved === 'boolean'
+      && target.role === 'seller'
+      && updatedUser.sellerApproved !== target.sellerApproved
+    ) {
+      await notifyUsers([updatedUser._id], {
+        type: 'seller_approval',
+        title: updatedUser.sellerApproved ? 'Seller account approved' : 'Seller approval updated',
+        message: updatedUser.sellerApproved
+          ? 'Your seller account is approved. You can now publish products.'
+          : 'Your seller account approval is pending. Contact support if you need help.',
+        href: '/seller',
+        dedupeKey: `seller-approval:${updatedUser._id}:${updatedUser.sellerApproved}:${updatedUser.updatedAt.getTime()}`,
+      });
+    }
     return NextResponse.json({ user: publicUser(updatedUser) });
   } catch (error) {
     console.error('Admin role update failed:', error);

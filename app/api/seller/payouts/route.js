@@ -6,6 +6,7 @@ import Order from '../../../../lib/db/models/Order';
 import Payout from '../../../../lib/db/models/Payout';
 import { getPlatformSettings } from '../../../../lib/db/platform-settings';
 import { hasVerifiedPayoutAccount } from '../../../../lib/payouts';
+import { notifyAdmins } from '../../../../lib/notifications/create-notification';
 
 export async function GET(request) {
   try {
@@ -233,6 +234,13 @@ export async function POST(request) {
         await Payout.deleteOne({ _id: payout._id });
         throw new Error('The sale could not be linked to the payout request.');
       }
+      await notifyAdmins({
+        type: 'payout_requested',
+        title: 'Seller payout requested',
+        message: `${order.productTitle} is awaiting payout approval.`,
+        href: '/admin/payouts',
+        dedupeKey: `payout-request:${payout._id}`,
+      });
       return NextResponse.json({ data: { id: String(payout._id), status: payout.status } }, { status: 201 });
     } catch (error) {
       await Order.updateOne(

@@ -9,6 +9,7 @@ import { getRazorpayCredentials, getRazorpayMode, razorpayRequest } from '../../
 import { calculateTransferAmountPaise, hasVerifiedPayoutAccount } from '../../../../../../lib/payouts';
 import { getPlatformSettings } from '../../../../../../lib/db/platform-settings';
 import { hasValidCronAuthorization } from '../../../../../../lib/auth/cron';
+import { notifyPayoutStatus } from '../../../../../../lib/notifications/payout-notifications';
 
 function isDefinitiveRazorpayRejection(error) {
   return error.statusCode >= 400 && error.statusCode < 500;
@@ -101,6 +102,7 @@ export async function POST(request, context) {
           { $set: { payoutStatus: 'needs_review' } },
         ),
       ]);
+      await notifyPayoutStatus(payout, 'needs_review');
       return NextResponse.json({ error: message }, { status: 409 });
     }
     if (
@@ -155,6 +157,7 @@ export async function POST(request, context) {
     );
     if (!claimedOrder) {
       await Payout.updateOne({ _id: payout._id, status: 'processing' }, { $set: { status: 'needs_review', error: 'Sale state changed before transfer.' } });
+      await notifyPayoutStatus(payout, 'needs_review');
       return NextResponse.json({ error: 'The sale state changed before transfer. Review this payout.' }, { status: 409 });
     }
 
@@ -182,6 +185,7 @@ export async function POST(request, context) {
           { $set: { payoutStatus: status, razorpayTransferStatus: status } },
         ),
       ]);
+      await notifyPayoutStatus(payout, status);
       return NextResponse.json({ error: message, status }, { status: status === 'failed' ? 502 : 503 });
     }
 
@@ -195,6 +199,7 @@ export async function POST(request, context) {
           { $set: { payoutStatus: 'needs_review', razorpayTransferStatus: 'unknown' } },
         ),
       ]);
+      await notifyPayoutStatus(payout, 'needs_review');
       return NextResponse.json({ error: message }, { status: 502 });
     }
 
@@ -229,6 +234,7 @@ export async function POST(request, context) {
           },
         ),
       ]);
+      await notifyPayoutStatus(payout, 'needs_review', transfer.id);
       return NextResponse.json({ error: message }, { status: 502 });
     }
 
@@ -258,6 +264,8 @@ export async function POST(request, context) {
         },
       },
     );
+    const finalPayout = await Payout.findById(payout._id).lean();
+    if (finalPayout) await notifyPayoutStatus(finalPayout);
 
     return NextResponse.json({
       data: {

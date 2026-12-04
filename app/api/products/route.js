@@ -5,6 +5,7 @@ import Order from '../../../lib/db/models/Order';
 import { getCurrentUser, hasRole } from '../../../lib/auth/session';
 import { serializeProduct } from '../../../lib/db/serializers';
 import { getPlatformSettings } from '../../../lib/db/platform-settings';
+import { notifyAdmins } from '../../../lib/notifications/create-notification';
 
 function cleanList(value) {
   return Array.isArray(value) ? value.map((item) => String(item).trim()).filter(Boolean).slice(0, 100) : [];
@@ -133,6 +134,16 @@ export async function POST(request) {
       includes: cleanList(body.includes),
       lastUpdated: new Date().toLocaleDateString(),
     });
+
+    if (product.status === 'Review' && product.sellerId) {
+      await notifyAdmins({
+        type: 'product_submitted',
+        title: 'Product needs review',
+        message: `"${product.title}" was submitted for moderation.`,
+        href: '/admin/products',
+        dedupeKey: `product-submitted:${product._id}:${product.updatedAt.getTime()}`,
+      });
+    }
 
     return NextResponse.json({ data: serializeProduct(product, { includeSourceFile: true }) }, { status: 201 });
   } catch (error) {

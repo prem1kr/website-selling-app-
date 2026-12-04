@@ -6,6 +6,7 @@ import Product from '../../../lib/db/models/Product';
 import Review from '../../../lib/db/models/Review';
 import { getCurrentUser, hasRole } from '../../../lib/auth/session';
 import { syncProductRating } from '../../../lib/db/review-stats';
+import { notifyUsers } from '../../../lib/notifications/create-notification';
 
 function serializeReview(review, { includeOrderId = false, includeBuyerName = true } = {}) {
   const product = review.productId?.title ? review.productId : null;
@@ -103,10 +104,12 @@ export async function POST(request) {
 
     const order = await Order.findOne({ _id: orderId, buyerId: user._id, status: 'paid' }).select('productId').lean();
     if (!order) return NextResponse.json({ error: 'Only paid purchases can be reviewed.' }, { status: 403 });
-    if (!await Product.exists({ _id: order.productId })) {
+    const product = await Product.findById(order.productId).select('sellerId title').lean();
+    if (!product) {
       return NextResponse.json({ error: 'The purchased product is no longer available.' }, { status: 404 });
     }
 
+    const existingReview = await Review.findOne({ orderId, buyerId: user._id }).select('_id').lean();
     const review = await Review.findOneAndUpdate(
       { orderId, buyerId: user._id },
       {
@@ -120,6 +123,15 @@ export async function POST(request) {
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
     );
     await syncProductRating(order.productId);
+    if (!existingReview && product.sellerId) {
+      await notifyUsers([product.sellerId], {
+        type: 'new_review',
+        title: 'New product review',
+        message: `A buyer reviewed "${product.title}".`,
+        href: '/seller/reviews',
+        dedupeKey: `review-created:${review._id}`,
+      });
+    }
     return NextResponse.json({ data: serializeReview(review, { includeOrderId: true, includeBuyerName: false }) }, { status: 201 });
   } catch (error) {
     console.error('Review submission failed:', error);

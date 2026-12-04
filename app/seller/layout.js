@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import RouteGuard from '../../components/RouteGuard';
 import BrandLogo from '../../components/BrandLogo';
 import LogoutButton from '../../components/LogoutButton';
+import NotificationCenter from '../../components/NotificationCenter';
 
 export default function SellerLayout({ children }) {
   const pathname = usePathname();
@@ -23,6 +24,7 @@ export default function SellerLayout({ children }) {
       <main className="dashboard-page">
         <aside className="sidebar">
           <Link className="logo" href="/" aria-label="codeVALT home"><BrandLogo /></Link>
+          <NotificationCenter />
           <nav>
             {links.map(link => (
               <Link className={pathname===link.href?'active':''} href={link.href} key={link.href}>{link.label}</Link>

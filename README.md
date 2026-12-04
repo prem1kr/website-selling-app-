@@ -24,6 +24,7 @@ codeVALT is a digital-goods marketplace built with Next.js. Buyers can discover 
 - Browse the marketplace and view product details, images, and demo media.
 - Save favorites, add products to the cart, and purchase through Razorpay Checkout.
 - View purchases, access downloads, and submit reviews for paid purchases.
+- Receive in-app updates for payment status, refunds, and seller review responses or moderation.
 - Customize the site appearance with day/night modes and a user-defined color palette.
 
 ### Sellers
@@ -32,17 +33,20 @@ codeVALT is a digital-goods marketplace built with Next.js. Buyers can discover 
 - Manage listings, orders, sales performance, and reviews.
 - Reply to product reviews and flag reviews for administrator attention.
 - View commission-adjusted earnings and request eligible seller payouts.
+- Receive in-app alerts for new orders, product decisions, reviews, and payout status.
 
 ### Administrators
 
 - Review and manage product submissions, marketplace users, sellers, and reviews.
 - Link Razorpay Route accounts, review seller payout requests, and release Test Mode transfers.
+- Receive in-app alerts for seller applications, product moderation, payout requests, and payment issues.
 - Save marketplace contact details and control new seller approvals, product moderation, and buyer downloads.
-- Configure commission and payout eligibility schedules. Email notifications and additional security controls are not enabled.
+- Configure commission and payout eligibility schedules. Email notifications and additional security controls are not configured.
 
 ### Shared platform
 
 - Role-restricted buyer, seller, and administrator areas.
+- Persistent in-app notification center with unread counts, mark-as-read controls, and role-specific marketplace events.
 - MongoDB-backed users, products, sessions, orders, favorites, reviews, and theme preferences.
 - Password hashing and revocable HTTP-only session cookies.
 - Guest theme preferences stored in the browser; signed-in preferences saved to the user's account.
@@ -124,7 +128,7 @@ For local development:
 
 1. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` to test-mode API credentials.
 2. Start the app with `npm run dev`.
-3. In the Razorpay Dashboard, create a webhook pointing to a publicly reachable URL ending in `/api/razorpay/webhook` and subscribe to `payment.captured`, `transfer.processed`, `transfer.failed`, `transfer.reversed`, `transfer.partially_reversed`, `refund.created`, `refund.processed`, and `refund.failed`. For local testing, expose the local app through a secure tunnel.
+3. In the Razorpay Dashboard, create a webhook pointing to a publicly reachable URL ending in `/api/razorpay/webhook` and subscribe to `payment.captured`, `payment.failed`, `transfer.processed`, `transfer.failed`, `transfer.reversed`, `transfer.partially_reversed`, `refund.created`, `refund.processed`, and `refund.failed`. For local testing, expose the local app through a secure tunnel.
 4. Set the webhook signing secret as `RAZORPAY_WEBHOOK_SECRET`, then restart the app.
 
 ### Seller payouts with Razorpay Route
@@ -171,6 +175,7 @@ Configure an unsigned upload preset and set the two Cloudinary environment varia
 | `/seller/*` | Seller dashboard, products, orders, payouts, reviews, and profile |
 | `/admin/*` | Administrator dashboard and management tools |
 | `/cart`, `/checkout` | Shopping cart and checkout |
+| `/api/notifications` | Authenticated in-app notification inbox and read state |
 
 The buyer, seller, and administrator areas enforce role-based access in both page layouts and API routes. The storefront and published product catalog are available without signing in.
 

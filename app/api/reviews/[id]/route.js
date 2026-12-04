@@ -5,6 +5,7 @@ import Product from '../../../../lib/db/models/Product';
 import Review from '../../../../lib/db/models/Review';
 import { getCurrentUser, hasRole } from '../../../../lib/auth/session';
 import { syncProductRating } from '../../../../lib/db/review-stats';
+import { notifyAdmins, notifyUsers } from '../../../../lib/notifications/create-notification';
 
 export async function PATCH(request, { params }) {
   try {
@@ -20,6 +21,9 @@ export async function PATCH(request, { params }) {
     }
     const review = await Review.findById(id);
     if (!review) return NextResponse.json({ error: 'Review not found.' }, { status: 404 });
+    const previousStatus = review.status;
+    const previousSellerResponse = review.sellerResponse;
+    const wasFlagged = review.sellerFlag;
 
     const body = await request.json();
     if (user.role === 'admin') {
@@ -63,6 +67,35 @@ export async function PATCH(request, { params }) {
 
     await review.save();
     await syncProductRating(review.productId);
+    if (user.role === 'seller' && !wasFlagged && review.sellerFlag) {
+      await notifyAdmins({
+        type: 'review_flagged',
+        title: 'Review flagged for attention',
+        message: `A seller flagged a review for administrator attention.`,
+        href: '/admin/reviews',
+        dedupeKey: `review-flagged:${review._id}:${review.updatedAt.getTime()}`,
+      });
+    }
+    if (user.role === 'seller' && review.sellerResponse && review.sellerResponse !== previousSellerResponse) {
+      await notifyUsers([review.buyerId], {
+        type: 'review_response',
+        title: 'Seller replied to your review',
+        message: 'A seller responded to your product review.',
+        href: '/buyer/purchases',
+        dedupeKey: `review-response:${review._id}:${review.updatedAt.getTime()}`,
+      });
+    }
+    if (user.role === 'admin' && review.status !== previousStatus) {
+      await notifyUsers([review.buyerId], {
+        type: 'review_moderation',
+        title: review.status === 'Hidden' ? 'Review hidden' : 'Review restored',
+        message: review.status === 'Hidden'
+          ? 'An administrator changed the visibility of your review.'
+          : 'Your review is visible in the marketplace again.',
+        href: '/buyer/purchases',
+        dedupeKey: `review-moderation:${review._id}:${review.status}:${review.updatedAt.getTime()}`,
+      });
+    }
     return NextResponse.json({ data: review });
   } catch (error) {
     console.error('Review update failed:', error);
