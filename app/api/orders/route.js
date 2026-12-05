@@ -29,7 +29,7 @@ export async function GET(request) {
     const downloadsEnabled = downloads ? (await getPlatformSettings()).buyerDownloads : true;
 
     const orders = await Order.find(filter).populate('buyerId', 'name email').sort({ createdAt: -1 }).limit(200).lean();
-    const productFields = downloads ? 'sourceFile appFile productImage version fileSize' : 'productImage';
+    const productFields = downloads ? 'sourceFile appFile readmeFile productImage version fileSize' : 'productImage';
     const products = await Product.find({ _id: { $in: orders.map((order) => order.productId) } }).select(productFields).lean();
     const productById = new Map(products.map((product) => [String(product._id), product]));
     const data = orders.map((order) => {
@@ -46,7 +46,14 @@ export async function GET(request) {
         buyer: order.buyerId?.name || '',
         buyerEmail: order.buyerId?.email || '',
         ...(downloads ? {
-          download: downloadsEnabled ? product || null : null,
+          download: downloadsEnabled && product ? {
+            sourceFile: product.sourceFile || '',
+            appFile: product.appFile || '',
+            productImage: product.productImage || '',
+            version: product.version || '',
+            fileSize: product.fileSize || '',
+            readmeAvailable: Boolean(product.readmeFile),
+          } : null,
           downloadsEnabled,
         } : {}),
       };

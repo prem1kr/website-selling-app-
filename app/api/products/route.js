@@ -130,6 +130,7 @@ export async function POST(request) {
       demoUrl: String(body.demoUrl || '').trim().slice(0, 500),
       sourceFile: String(body.sourceFile || '').trim().slice(0, 2000),
       appFile: category.toLowerCase() === 'mobile app' ? String(body.appFile || '').trim().slice(0, 2000) : '',
+      readmeFile: String(body.readmeFile || '').trim().slice(0, 2000),
       productImage: galleryImages[0] || '',
       galleryImages: galleryImages.slice(1),
       demoVideo: String(body.demoVideo || '').trim().slice(0, 2000),

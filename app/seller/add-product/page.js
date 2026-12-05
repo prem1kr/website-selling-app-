@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import CloudinaryUpload from '../../../components/CloudinaryUpload';
 import ProductImageGalleryUpload from '../../../components/ProductImageGalleryUpload';
+import { MAX_PRODUCT_README_BYTES } from '../../../lib/product-readme';
 import {
   createSellerProduct,
   removeProductGalleryImage,
@@ -58,11 +59,12 @@ export default function AddProduct() {
               {productAssets.appFile&&<p className="upload-success" role="status">App build ready: {productAssets.appFile.name} ({(productAssets.appFile.bytes/(1024*1024)).toFixed(1)} MB)</p>}
             </>}
           </div>
+          <div className="form-section"><h2>Setup documentation</h2><p>Upload a README.md with installation and setup instructions. It will be available to buyers after purchase.</p><label>README.md file<CloudinaryUpload className="upload-box" accept=".md,text/markdown" allowedExtensions={['.md']} maxFileSize={MAX_PRODUCT_README_BYTES} maxFileSizeLabel="2 MB" icon="⇧" title="Upload README.md" hint="Markdown setup guide · Maximum file size: 2 MB" uploadState={uploadStates.readmeFile} onUploadStateChange={(changes) => updateUpload('readmeFile', changes)} onUpload={(file) => dispatch(setProductAsset({ asset: 'readmeFile', file }))} /></label>{productAssets.readmeFile&&<p className="upload-success" role="status">Setup guide ready: {productAssets.readmeFile.name}</p>}</div>
           <div className="form-section"><h2>Preview media</h2><div className="media-grid"><div className="product-gallery-field"><p>Product image gallery (up to 5)</p><ProductImageGalleryUpload images={productAssets.galleryImages || []} uploadState={uploadStates.galleryImages} uploadClassName="media-upload" onUploadStateChange={(changes) => updateUpload('galleryImages', changes)} onUpload={(file) => dispatch(setProductAsset({ asset: 'galleryImages', file }))} onRemove={(index) => dispatch(removeProductGalleryImage(index))} /></div><CloudinaryUpload className="media-upload" accept="video/*" icon="▶" title="Demo video" hint="MP4 or WebM · Maximum 500 MB" uploadState={uploadStates.demoVideo} onUploadStateChange={(changes) => updateUpload('demoVideo', changes)} onUpload={(file) => dispatch(setProductAsset({ asset: 'demoVideo', file }))} /></div></div>
           {addProductError && <p className="auth-error" role="alert">{addProductError}</p>}
           <button className="primary-action form-submit" type="submit" disabled={addProductSaving||isUploading}>{isUploading?'Wait for uploads…':addProductSaving?'Submitting…':'Submit for review'}</button>
         </form>
-        <aside className="panel form-help"><p>LISTING CHECKLIST</p><h2>Before publishing</h2><ul><li>Use clear screenshots</li><li>Add a working demo</li><li>Upload the complete source</li><li>Write a useful description</li></ul><div className="help-status"><span>Listing quality</span><strong>Good start</strong><div><i/></div></div></aside>
+        <aside className="panel form-help"><p>LISTING CHECKLIST</p><h2>Before publishing</h2><ul><li>Use clear screenshots</li><li>Add a working demo</li><li>Upload the complete source</li><li>Include a README.md setup guide</li><li>Write a useful description</li></ul><div className="help-status"><span>Listing quality</span><strong>Good start</strong><div><i/></div></div></aside>
       </div>
     </section>
   );

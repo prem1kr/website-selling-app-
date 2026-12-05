@@ -53,7 +53,7 @@ export async function PATCH(request, { params }) {
 
     const body = await request.json();
     const settings = await getPlatformSettings();
-    for (const field of ['title', 'category', 'description', 'badge', 'version', 'fileSize', 'demoUrl', 'sourceFile', 'appFile', 'productImage', 'demoVideo']) {
+    for (const field of ['title', 'category', 'description', 'badge', 'version', 'fileSize', 'demoUrl', 'sourceFile', 'appFile', 'readmeFile', 'productImage', 'demoVideo']) {
       if (body[field] !== undefined) product[field] = String(body[field]).trim();
     }
     if (body.galleryImages !== undefined) {

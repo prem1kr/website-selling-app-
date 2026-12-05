@@ -5,6 +5,7 @@ import Order from '../../../../../lib/db/models/Order';
 import Product from '../../../../../lib/db/models/Product';
 import { getCurrentUser, hasRole } from '../../../../../lib/auth/session';
 import { getPlatformSettings } from '../../../../../lib/db/platform-settings';
+import { MAX_PRODUCT_README_BYTES } from '../../../../../lib/product-readme';
 
 export const runtime = 'nodejs';
 
@@ -37,7 +38,7 @@ export async function GET(request, { params }) {
     }
 
     const downloadType = new URL(request.url).searchParams.get('type') || 'source';
-    const fileField = downloadType === 'app' ? 'appFile' : downloadType === 'source' ? 'sourceFile' : null;
+    const fileField = downloadType === 'app' ? 'appFile' : downloadType === 'source' ? 'sourceFile' : downloadType === 'readme' ? 'readmeFile' : null;
     if (!fileField) {
       return NextResponse.json({ error: 'Invalid download type.' }, { status: 400 });
     }
@@ -48,9 +49,50 @@ export async function GET(request, { params }) {
       return NextResponse.json({ error: 'The requested product file is unavailable.' }, { status: 404 });
     }
 
-    const downloadUrl = new URL(fileUrl);
+    let downloadUrl;
+    try {
+      downloadUrl = new URL(fileUrl);
+    } catch {
+      return NextResponse.json({ error: 'The product file URL is invalid.' }, { status: 502 });
+    }
     if (!isAllowedCloudinaryUrl(downloadUrl)) {
       return NextResponse.json({ error: 'The product file URL is invalid.' }, { status: 502 });
+    }
+
+    if (downloadType === 'readme') {
+      const response = await fetch(downloadUrl, { redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(15000) });
+      if (!response.ok || !response.body) {
+        return NextResponse.json({ error: 'The README.md file could not be retrieved.' }, { status: 502 });
+      }
+
+      const reader = response.body.getReader();
+      const chunks = [];
+      let totalBytes = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_PRODUCT_README_BYTES) {
+          await reader.cancel();
+          return NextResponse.json({ error: 'The README.md file exceeds the 2 MB download limit.' }, { status: 413 });
+        }
+        chunks.push(value);
+      }
+
+      const contents = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        contents.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      return new Response(contents, {
+        headers: {
+          'Content-Type': 'text/markdown; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="README.md"',
+          'Cache-Control': 'private, no-store',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
     }
 
     return NextResponse.redirect(downloadUrl, {

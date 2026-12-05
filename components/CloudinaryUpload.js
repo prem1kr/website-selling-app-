@@ -67,6 +67,7 @@ export default function CloudinaryUpload({
   onUploadingChange,
   maxFileSize = MAX_FILE_SIZE,
   maxFileSizeLabel = '500 MB',
+  allowedExtensions = [],
   multiple = false,
   maxFiles,
   compact = false,
@@ -91,6 +92,16 @@ export default function CloudinaryUpload({
     updateState({ error: '', uploadedFile: '' });
     if (maxFiles !== undefined && files.length > maxFiles) {
       const message = `Select no more than ${maxFiles} files at a time.`;
+      updateState({ error: message });
+      onUploadError?.(message);
+      input.value = '';
+      return;
+    }
+
+    const invalidExtension = files.find((file) => allowedExtensions.length
+      && !allowedExtensions.some((extension) => file.name.toLowerCase().endsWith(extension.toLowerCase())));
+    if (invalidExtension) {
+      const message = `Select a file ending in ${allowedExtensions.join(' or ')}.`;
       updateState({ error: message });
       onUploadError?.(message);
       input.value = '';
