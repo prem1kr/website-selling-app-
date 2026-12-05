@@ -82,7 +82,7 @@ export default function Home() {
       {sessionStatus === 'error' && <p className="auth-error" role="alert">{sessionError} <button type="button" onClick={() => { setSessionError(''); setSessionStatus('checking'); setRetry((value) => value + 1); }}>Try again</button></p>}
       <header className="market-nav home-nav">
         <Link className="logo" href="/" aria-label="codeVALT home"><BrandLogo /></Link>
-        <nav><Link href="/marketplace">Marketplace</Link><Link href="/signin">For creators</Link><Link href="/about">About US</Link></nav>
+        <nav><Link href="/marketplace">Marketplace</Link><Link href="/signin">For creators</Link><Link href="/about">About us</Link></nav>
         <div className="nav-actions"><Link href="/signin">Sign in</Link><Link className="pill-dark" href="/signup">Start selling</Link></div>
       </header>
 
