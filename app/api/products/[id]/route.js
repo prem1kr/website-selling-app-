@@ -25,7 +25,7 @@ export async function GET(request, { params }) {
     if (!product) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
     const canManageProduct = hasRole(user, ['admin'])
       || (user?.role === 'seller' && String(product.sellerId) === String(user._id));
-    return NextResponse.json({ data: serializeProduct(product, { includeSourceFile: canManageProduct }) });
+    return NextResponse.json({ data: serializeProduct(product, { includeDownloadFiles: canManageProduct }) });
   } catch (error) {
     console.error('Product lookup failed:', error);
     return NextResponse.json({ error: 'Unable to load product.' }, { status: 500 });
@@ -52,9 +52,10 @@ export async function PATCH(request, { params }) {
 
     const body = await request.json();
     const settings = await getPlatformSettings();
-    for (const field of ['title', 'category', 'description', 'badge', 'version', 'fileSize', 'demoUrl', 'sourceFile', 'productImage', 'demoVideo']) {
+    for (const field of ['title', 'category', 'description', 'badge', 'version', 'fileSize', 'demoUrl', 'sourceFile', 'appFile', 'productImage', 'demoVideo']) {
       if (body[field] !== undefined) product[field] = String(body[field]).trim();
     }
+    if (product.category.toLowerCase() !== 'mobile app') product.appFile = '';
     if (body.price !== undefined) {
       const price = Number(body.price);
       if (!Number.isFinite(price) || price < 0) {
@@ -108,7 +109,7 @@ export async function PATCH(request, { params }) {
         });
       }
     }
-    return NextResponse.json({ data: serializeProduct(product, { includeSourceFile: true }) });
+    return NextResponse.json({ data: serializeProduct(product, { includeDownloadFiles: true }) });
   } catch (error) {
     console.error('Product update failed:', error);
     return NextResponse.json({ error: 'Unable to update product.' }, { status: 500 });

@@ -36,17 +36,24 @@ export async function GET(request, { params }) {
       return NextResponse.json({ error: 'Paid purchase not found.' }, { status: 404 });
     }
 
-    const product = await Product.findById(order.productId).select('sourceFile').lean();
-    if (!product?.sourceFile) {
-      return NextResponse.json({ error: 'The product package is unavailable.' }, { status: 404 });
+    const downloadType = new URL(request.url).searchParams.get('type') || 'source';
+    const fileField = downloadType === 'app' ? 'appFile' : downloadType === 'source' ? 'sourceFile' : null;
+    if (!fileField) {
+      return NextResponse.json({ error: 'Invalid download type.' }, { status: 400 });
     }
 
-    const sourceUrl = new URL(product.sourceFile);
-    if (!isAllowedCloudinaryUrl(sourceUrl)) {
-      return NextResponse.json({ error: 'The product package URL is invalid.' }, { status: 502 });
+    const product = await Product.findById(order.productId).select(fileField).lean();
+    const fileUrl = product?.[fileField];
+    if (!fileUrl) {
+      return NextResponse.json({ error: 'The requested product file is unavailable.' }, { status: 404 });
     }
 
-    return NextResponse.redirect(sourceUrl, {
+    const downloadUrl = new URL(fileUrl);
+    if (!isAllowedCloudinaryUrl(downloadUrl)) {
+      return NextResponse.json({ error: 'The product file URL is invalid.' }, { status: 502 });
+    }
+
+    return NextResponse.redirect(downloadUrl, {
       status: 302,
       headers: {
         'Cache-Control': 'private, no-store',

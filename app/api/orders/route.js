@@ -29,7 +29,8 @@ export async function GET(request) {
     const downloadsEnabled = downloads ? (await getPlatformSettings()).buyerDownloads : true;
 
     const orders = await Order.find(filter).populate('buyerId', 'name email').sort({ createdAt: -1 }).limit(200).lean();
-    const products = await Product.find({ _id: { $in: orders.map((order) => order.productId) } }).select('sourceFile productImage version fileSize').lean();
+    const productFields = downloads ? 'sourceFile appFile productImage version fileSize' : 'productImage';
+    const products = await Product.find({ _id: { $in: orders.map((order) => order.productId) } }).select(productFields).lean();
     const productById = new Map(products.map((product) => [String(product._id), product]));
     const data = orders.map((order) => {
       const product = productById.get(String(order.productId));

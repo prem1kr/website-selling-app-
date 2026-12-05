@@ -71,7 +71,7 @@ export async function GET(request) {
           amount: entry.revenue,
         }));
         return {
-          ...serializeProduct(product, { includeSourceFile: mine }),
+          ...serializeProduct(product, { includeDownloadFiles: mine }),
           sales: stats.reduce((total, entry) => total + entry.sales, 0),
           ...(mine ? {
             revenue: revenueByCurrency.find((entry) => entry.currency === product.currency)?.amount || 0,
@@ -127,6 +127,7 @@ export async function POST(request) {
       currency: 'INR',
       demoUrl: String(body.demoUrl || '').trim().slice(0, 500),
       sourceFile: String(body.sourceFile || '').trim().slice(0, 2000),
+      appFile: category.toLowerCase() === 'mobile app' ? String(body.appFile || '').trim().slice(0, 2000) : '',
       productImage: String(body.productImage || '').trim().slice(0, 2000),
       demoVideo: String(body.demoVideo || '').trim().slice(0, 2000),
       tech: cleanList(body.tech),
@@ -145,7 +146,7 @@ export async function POST(request) {
       });
     }
 
-    return NextResponse.json({ data: serializeProduct(product, { includeSourceFile: true }) }, { status: 201 });
+    return NextResponse.json({ data: serializeProduct(product, { includeDownloadFiles: true }) }, { status: 201 });
   } catch (error) {
     console.error('Product creation failed:', error);
     return NextResponse.json({ error: 'Unable to create product.' }, { status: 500 });

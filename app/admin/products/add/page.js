@@ -62,6 +62,9 @@ export default function AdminAddProduct() {
               <label>Live demo URL<input name="demoUrl" type="url" value={form.demoUrl} onChange={setField('demoUrl')} placeholder="https://your-demo.com" /></label>
               <label>Package file size<input name="fileSize" value={form.fileSize} onChange={setField('fileSize')} placeholder="84 MB" /></label>
               <label className="full-field">Source code file<CloudinaryUpload className="admin-upload-box" accept=".zip,.rar,.7z" icon="⇧" title="Upload ZIP file" hint="Maximum file size: 500 MB" {...uploaderProps('sourceFile')} /></label>
+              {form.category === 'Mobile app' && <label className="full-field">Android app build (optional)<CloudinaryUpload className="admin-upload-box" accept=".apk,.aab,application/vnd.android.package-archive" icon="⇧" title="Upload APK or AAB" hint="Optional · APK or AAB · Maximum file size: 500 MB" {...uploaderProps('appFile')} /></label>}
+              {form.category === 'Mobile app' && uploadStates.appFile.error && <p className="auth-error full-field" role="alert">App build upload failed: {uploadStates.appFile.error}</p>}
+              {form.category === 'Mobile app' && assets.appFile && <p className="upload-success full-field" role="status">App build ready: {assets.appFile.name} ({(assets.appFile.bytes / (1024 * 1024)).toFixed(1)} MB)</p>}
               <label className="full-field">Technologies<textarea name="tech" value={form.tech} onChange={setField('tech')} placeholder={'Next.js\nReact\nNode.js'} /></label>
             </div>
           </section>
