@@ -413,8 +413,9 @@ html[data-theme-ready='true'] .admin-page .row-action{background:var(--surface);
 
 .buyer-market-actions .cart-link span{padding:0 5px;white-space:nowrap}
 .mini-cart.added{background:var(--lime);color:var(--ink);border-color:var(--ink)}
-.download-info>.download-actions{justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:0}
-.download-actions>a{min-height:40px;padding:12px 14px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.download-info>.download-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:0}
+.download-actions>a,.download-actions>button{width:100%;min-width:0;min-height:40px;padding:10px 8px;display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;font-size:11px}
+.download-actions>a:only-child,.download-actions>button:only-child{grid-column:1/-1}
 .library-download-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .library-download-links>a{font-size:11px;font-weight:700}
 .product-gallery-field{min-width:0}
