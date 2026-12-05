@@ -75,7 +75,7 @@ export default function Cart() {
 
   return (
     <main className="checkout-shell">
-      <header className="checkout-nav"><Link className="logo" href="/" aria-label="codeVALT home"><BrandLogo /></Link><div><Link href="/marketplace">Continue shopping</Link><Link className="avatar small-avatar" href="/buyer">Account</Link></div></header>
+      <header className="checkout-nav"><Link className="logo" href="/buyer" aria-label="codeVALT home"><BrandLogo /></Link><div><Link href="/buyer/marketplace">Continue shopping</Link><Link className="avatar small-avatar" href="/buyer">Account</Link></div></header>
       <section className="cart-layout">
         <div>
           <p className="overline">YOUR CART</p><h1>Shopping cart <em>{cartProductIds.length} {cartProductIds.length === 1 ? 'item' : 'items'}</em></h1>
