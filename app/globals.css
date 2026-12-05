@@ -416,6 +416,16 @@ html[data-theme-ready='true'] .admin-page .row-action{background:var(--surface);
 .download-info>.download-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:0}
 .download-actions>a,.download-actions>button{width:100%;min-width:0;min-height:40px;padding:10px 8px;display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;font-size:11px}
 .download-actions>a:only-child,.download-actions>button:only-child{grid-column:1/-1}
+
+.free-apk-card{overflow:hidden}
+.free-apk-card-link{display:block;color:inherit}
+.free-apk-card .product-preview{height:190px}
+.free-apk-download{min-height:42px;margin:0 18px 18px;padding:0 14px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:var(--lime);box-shadow:inset 0 0 0 1px var(--ink);font-size:12px;font-weight:800}
+.apk-install-note{max-width:1296px;margin:0 auto 24px;padding:0 42px;color:var(--muted);font-size:12px;line-height:1.5}
+.purchase-card .apk-install-note{max-width:none;margin:8px 0;padding:0}
+.free-apk-section .apk-install-note{margin-top:-58px}
+.free-apk-download-grid .download-info>p:nth-of-type(2){margin:0 0 14px;color:var(--muted);font-size:12px;line-height:1.5;text-transform:none;letter-spacing:normal}
+@media(max-width:760px){.apk-install-note{padding:0 16px}.free-apk-section .apk-install-note{margin-top:-58px}}
 .library-download-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .library-download-links>a{font-size:11px;font-weight:700}
 .product-gallery-field{min-width:0}

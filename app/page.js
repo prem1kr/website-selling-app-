@@ -19,6 +19,7 @@ export default function Home() {
   const [sessionError, setSessionError] = useState('');
   const [retry, setRetry] = useState(0);
   const [featuredProducts, setFeaturedProducts] = useState([]);
+  const [freeApkProducts, setFreeApkProducts] = useState([]);
   const [productsStatus, setProductsStatus] = useState('loading');
   const [productsError, setProductsError] = useState('');
 
@@ -60,6 +61,7 @@ export default function Home() {
         if (!Array.isArray(result.data)) throw new Error('The product list could not be loaded.');
         if (!active) return;
         setFeaturedProducts(result.data.filter((product) => product.status === 'Published').slice(0, 4));
+        setFreeApkProducts(result.data.filter((product) => product.freeApkDownload));
         setProductsStatus('succeeded');
       })
       .catch((error) => {
@@ -107,6 +109,22 @@ export default function Home() {
           {productsStatus === 'succeeded' && featuredProducts.length === 0 && <p className="empty-state">No published products yet. <Link href="/marketplace">Explore the marketplace</Link></p>}
         </div>
       </section>
+
+      {freeApkProducts.length > 0 && <section className="home-featured free-apk-section">
+        <div className="home-featured-heading"><div><p className="overline">ANDROID APPS</p><h2>Free APK downloads</h2></div><Link href="/marketplace">Explore marketplace →</Link></div>
+        <div className="product-grid home-product-grid">
+          {freeApkProducts.map((product, index) => (
+            <article className="product-card free-apk-card" key={product.id}>
+              <Link className="free-apk-card-link" href={`/product/${product.id}`}>
+                <ProductPreview product={product} className={`preview-${index + 1}`} />
+                <div className="product-info"><p>Free Android app</p><h2>{product.title}</h2><div className="product-meta"><span>{product.seller || 'codeVALT'}</span><strong>FREE</strong></div></div>
+              </Link>
+              <a className="free-apk-download" href={`/api/products/${product.id}/download`}>↓ Download APK</a>
+            </article>
+          ))}
+        </div>
+        <p className="apk-install-note">Only install APKs you trust. On Android, open the downloaded file and follow your device’s prompts; this website cannot install apps automatically.</p>
+      </section>}
 
       <section className="role-cards" id="roles">
         <Link href="/signin" className="role-card"><span>01</span><p>FOR BUYERS</p><h2>Discover & download</h2><b>Explore library →</b></Link>

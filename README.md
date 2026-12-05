@@ -25,6 +25,7 @@ codeVALT is a digital-goods marketplace built with Next.js. Buyers can discover 
 - Save favorites, add products to the persistent browser cart, and purchase through Razorpay Checkout.
 - See a live cart badge that counts distinct products and remove items or check them out individually.
 - View purchases, access downloads, and submit reviews for paid purchases.
+- Download free Android APKs published by the administrator from the storefront, marketplace, or buyer downloads.
 - Receive in-app updates for payment status, refunds, and seller review responses or moderation.
 - Upload and update a profile photo.
 - Customize the site appearance with day/night modes and a user-defined color palette.
@@ -41,6 +42,7 @@ codeVALT is a digital-goods marketplace built with Next.js. Buyers can discover 
 ### Administrators
 
 - Review and manage product submissions, marketplace users, sellers, and reviews.
+- Publish free Android APK listings by choosing **Mobile app**, setting the price to **₹0**, uploading an `.apk`, and publishing the listing.
 - Link Razorpay Route accounts, review seller payout requests, and release Test Mode transfers.
 - Receive in-app alerts for seller applications, product moderation, payout requests, and payment issues.
 - Save marketplace contact details and control new seller approvals, product moderation, and buyer downloads.
@@ -164,6 +166,8 @@ It converts existing USD product prices to INR and skips products already marked
 
 Configure an unsigned upload preset and set the two Cloudinary environment variables listed above. The seller and administrator product forms use Cloudinary for source ZIPs, images, and demo videos. Product uploads accept files up to 500 MB; buyer and seller profile photos accept JPEG, PNG, or WebP images up to 5 MB.
 
+Administrators can publish zero-price Mobile app listings with an uploaded APK for public download. Buyers download the APK and install it on a compatible Android device by following the device prompts; websites cannot install apps automatically. AAB files are not offered as direct APK downloads.
+
 **Important:** uploaded assets use Cloudinary URLs, and product or profile records can expose those URLs. The buyer download route checks for a paid purchase, but it does not make the underlying Cloudinary asset private. Treat source packages as publicly retrievable by anyone who obtains the URL. Do not use this setup for confidential or access-controlled files without implementing private or signed asset delivery.
 
 ## Application routes
@@ -173,6 +177,7 @@ Configure an unsigned upload preset and set the two Cloudinary environment varia
 | `/` | Storefront |
 | `/marketplace` | Product catalog |
 | `/product/[id]` | Product details and reviews |
+| `/api/products/[id]/download` | Public download for a published free APK |
 | `/signin`, `/signup` | Account access |
 | `/buyer/*` | Buyer dashboard, marketplace, favorites, purchases, downloads, and profile |
 | `/seller/*` | Seller dashboard, products, orders, payouts, reviews, and profile |

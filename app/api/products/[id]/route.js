@@ -7,6 +7,7 @@ import { serializeProduct } from '../../../../lib/db/serializers';
 import { getPlatformSettings } from '../../../../lib/db/platform-settings';
 import { notifyAdmins, notifyUsers } from '../../../../lib/notifications/create-notification';
 import { normalizeProductGalleryImages } from '../../../../lib/product-gallery';
+import { isApkFileName } from '../../../../lib/product-apk';
 
 async function findAccessibleProduct(id, user) {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
@@ -53,7 +54,7 @@ export async function PATCH(request, { params }) {
 
     const body = await request.json();
     const settings = await getPlatformSettings();
-    for (const field of ['title', 'category', 'description', 'badge', 'version', 'fileSize', 'demoUrl', 'sourceFile', 'appFile', 'readmeFile', 'productImage', 'demoVideo']) {
+    for (const field of ['title', 'category', 'description', 'badge', 'version', 'fileSize', 'demoUrl', 'sourceFile', 'appFile', 'appFileName', 'readmeFile', 'productImage', 'demoVideo']) {
       if (body[field] !== undefined) product[field] = String(body[field]).trim();
     }
     if (body.galleryImages !== undefined) {
@@ -83,6 +84,16 @@ export async function PATCH(request, { params }) {
         ? 'Draft'
         : !settings.productModeration && user.sellerApproved !== false ? 'Published' : 'Review';
     }
+    if (user.role === 'admin' && product.price === 0
+      && (product.category.trim().toLowerCase() !== 'mobile app' || !product.appFile || !isApkFileName(product.appFileName))) {
+      return NextResponse.json({ error: 'Free listings must be Mobile app products with an uploaded APK file.' }, { status: 400 });
+    }
+    product.publicApkDownload = user.role === 'admin'
+      && product.status === 'Published'
+      && product.category.trim().toLowerCase() === 'mobile app'
+      && product.price === 0
+      && Boolean(product.appFile)
+      && isApkFileName(product.appFileName);
     product.lastUpdated = new Date().toLocaleDateString();
     await product.save();
     if (user.role === 'seller' && product.status === 'Review') {

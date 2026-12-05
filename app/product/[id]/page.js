@@ -61,10 +61,11 @@ export default function ProductDetail() {
           <div className="detail-rating"><span>★ {Number(product.rating||0).toFixed(1)} ({product.reviewCount||0} reviews)</span><span>{product.sales} sales</span><span>v{product.version}</span></div>
           <p className="detail-description">{product.description}</p>
           <div className="seller-line"><div className="avatar">{product.seller?.[0] || 'C'}</div><div><small>Created by</small><strong>{product.seller || 'codeVALT seller'}</strong></div><b>✓</b></div>
-          <div className="detail-price"><span>One-time purchase</span><strong>{formatCurrency(product.price, product.currency)}</strong></div>
-          <Link className="buy-button" href={`/checkout?product=${product.id}`}>Buy now</Link>
-          <Link className="cart-button" href={`/cart?product=${product.id}`}>＋ Add to cart</Link>
-          <div className="purchase-trust"><span>✓ Instant download</span><span>✓ Lifetime updates</span><span>✓ Secure checkout</span></div>
+          <div className="detail-price"><span>{product.freeApkDownload ? 'Free Android APK' : 'One-time purchase'}</span><strong>{product.freeApkDownload ? 'FREE' : formatCurrency(product.price, product.currency)}</strong></div>
+          {product.freeApkDownload
+            ? <><a className="buy-button" href={`/api/products/${product.id}/download`}>↓ Download free APK</a><p className="apk-install-note">Only install APKs you trust. Open this file on Android and follow your device’s installation prompts.</p></>
+            : <><Link className="buy-button" href={`/checkout?product=${product.id}`}>Buy now</Link><Link className="cart-button" href={`/cart?product=${product.id}`}>＋ Add to cart</Link></>}
+          <div className="purchase-trust">{product.freeApkDownload ? <><span>✓ Direct APK download</span><span>✓ Android device required</span><span>✓ Only install apps you trust</span></> : <><span>✓ Instant download</span><span>✓ Lifetime updates</span><span>✓ Secure checkout</span></>}</div>
         </aside>
       </section>
 

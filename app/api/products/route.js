@@ -7,6 +7,7 @@ import { serializeProduct } from '../../../lib/db/serializers';
 import { getPlatformSettings } from '../../../lib/db/platform-settings';
 import { notifyAdmins } from '../../../lib/notifications/create-notification';
 import { normalizeProductGalleryImages } from '../../../lib/product-gallery';
+import { isApkFileName } from '../../../lib/product-apk';
 
 function cleanList(value) {
   return Array.isArray(value) ? value.map((item) => String(item).trim()).filter(Boolean).slice(0, 100) : [];
@@ -114,6 +115,12 @@ export async function POST(request) {
     const status = user.role === 'admin' && ['Draft', 'Review', 'Published'].includes(body.status)
       ? body.status
       : body.status === 'Draft' ? 'Draft' : sellerCanPublish ? 'Published' : 'Review';
+    const appFile = category.toLowerCase() === 'mobile app' ? String(body.appFile || '').trim().slice(0, 2000) : '';
+    const appFileName = category.toLowerCase() === 'mobile app' ? String(body.appFileName || '').trim().slice(0, 200) : '';
+    if (user.role === 'admin' && price === 0
+      && (category.toLowerCase() !== 'mobile app' || !appFile || !isApkFileName(appFileName))) {
+      return NextResponse.json({ error: 'Free listings must be Mobile app products with an uploaded APK file.' }, { status: 400 });
+    }
 
     const product = await Product.create({
       sellerId: user.role === 'seller' ? user._id : null,
@@ -129,7 +136,13 @@ export async function POST(request) {
       currency: 'INR',
       demoUrl: String(body.demoUrl || '').trim().slice(0, 500),
       sourceFile: String(body.sourceFile || '').trim().slice(0, 2000),
-      appFile: category.toLowerCase() === 'mobile app' ? String(body.appFile || '').trim().slice(0, 2000) : '',
+      appFile,
+      appFileName,
+      publicApkDownload: user.role === 'admin'
+        && status === 'Published'
+        && price === 0
+        && Boolean(appFile)
+        && isApkFileName(appFileName),
       readmeFile: String(body.readmeFile || '').trim().slice(0, 2000),
       productImage: galleryImages[0] || '',
       galleryImages: galleryImages.slice(1),

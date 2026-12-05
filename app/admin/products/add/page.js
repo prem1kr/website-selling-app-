@@ -19,6 +19,7 @@ export default function AdminAddProduct() {
   const router = useRouter();
   const { addProductError: error, addProductForm: form, addProductSaved: saved, addProductSavedStatus: savedStatus, addProductSaving: saving, productAssets: assets, uploadStates } = useSelector((state) => state.admin);
   const uploading = Object.values(uploadStates).some((state) => state.uploading);
+  const freeApkListing = form.category === 'Mobile app' && form.price !== '' && Number(form.price) === 0;
 
   async function submitProduct(event) {
     event.preventDefault();
@@ -52,7 +53,7 @@ export default function AdminAddProduct() {
               <label className="full-field">Product name<input name="title" value={form.title} onChange={setField('title')} required placeholder="For example: Nova Analytics Dashboard" /></label>
               <label className="full-field">Short description<textarea name="description" value={form.description} onChange={setField('description')} required placeholder="Describe what customers receive..." /></label>
               <label>Category<select name="category" value={form.category} onChange={setField('category')} required><option value="" disabled>Select category</option><option>Website</option><option>Mobile app</option><option>Dashboard</option><option>UI Kit</option><option>Source code</option><option>E-commerce</option><option>Portfolio</option></select></label>
-              <label>Price (INR)<input name="price" type="number" min="1" step="0.01" value={form.price} onChange={setField('price')} required placeholder="4499" /></label>
+              <label>Price (INR)<input name="price" type="number" min={form.category === 'Mobile app' ? '0' : '1'} step="0.01" value={form.price} onChange={setField('price')} required placeholder="4499" /><small>Set to ₹0 for a free APK download.</small></label>
               <label>Version<input name="version" value={form.version} onChange={setField('version')} /></label>
               <label>Status<select value={form.status} onChange={setField('status')}><option>Review</option><option>Published</option><option>Draft</option></select></label>
             </div>
@@ -64,7 +65,8 @@ export default function AdminAddProduct() {
               <label>Live demo URL<input name="demoUrl" type="url" value={form.demoUrl} onChange={setField('demoUrl')} placeholder="https://your-demo.com" /></label>
               <label>Package file size<input name="fileSize" value={form.fileSize} onChange={setField('fileSize')} placeholder="84 MB" /></label>
               <label className="full-field">Source code file<CloudinaryUpload className="admin-upload-box" accept=".zip,.rar,.7z" icon="⇧" title="Upload ZIP file" hint="Maximum file size: 500 MB" {...uploaderProps('sourceFile')} /></label>
-              {form.category === 'Mobile app' && <label className="full-field">Android app build (optional)<CloudinaryUpload className="admin-upload-box" accept=".apk,.aab,application/vnd.android.package-archive" icon="⇧" title="Upload APK or AAB" hint="Optional · APK or AAB · Maximum file size: 500 MB" {...uploaderProps('appFile')} /></label>}
+              {form.category === 'Mobile app' && <label className="full-field">Android app build<CloudinaryUpload className="admin-upload-box" accept={freeApkListing ? '.apk,application/vnd.android.package-archive' : '.apk,.aab,application/vnd.android.package-archive'} icon="⇧" title={freeApkListing ? 'Upload APK for free download' : 'Upload APK or AAB'} hint={freeApkListing ? 'Required for free download · APK only · Maximum 500 MB' : 'Optional · APK or AAB · Maximum file size: 500 MB'} {...uploaderProps('appFile')} /></label>}
+              {form.category === 'Mobile app' && <p className="full-field">To offer a free installable download, publish this listing with a ₹0 price and upload an APK (.apk). AAB files are not directly installable.</p>}
               {form.category === 'Mobile app' && uploadStates.appFile.error && <p className="auth-error full-field" role="alert">App build upload failed: {uploadStates.appFile.error}</p>}
               {form.category === 'Mobile app' && assets.appFile && <p className="upload-success full-field" role="status">App build ready: {assets.appFile.name} ({(assets.appFile.bytes / (1024 * 1024)).toFixed(1)} MB)</p>}
               <label className="full-field">Technologies<textarea name="tech" value={form.tech} onChange={setField('tech')} placeholder={'Next.js\nReact\nNode.js'} /></label>
