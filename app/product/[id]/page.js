@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import BrandLogo from '../../../components/BrandLogo';
 import { formatCurrency } from '../../../lib/currency';
+import { normalizeProductGalleryImages } from '../../../lib/product-gallery';
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -14,12 +15,14 @@ export default function ProductDetail() {
   const [reviewsError,setReviewsError]=useState('');
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(true);
+  const [activeImageIndex,setActiveImageIndex]=useState(0);
   const { cartProductIds, cartHydrated } = useSelector((state) => state.buyer);
 
   useEffect(()=>{
     fetch(`/api/products/${id}`).then(async response=>{
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||'Product not found.');
+      setActiveImageIndex(0);
       setProduct(result.data);
     }).catch(loadError=>setError(loadError.message||'Unable to load product.')).finally(()=>setLoading(false));
     fetch(`/api/reviews?productId=${id}`).then(async response=>{
@@ -28,6 +31,9 @@ export default function ProductDetail() {
       setReviews(result.data);
     }).catch(loadError=>setReviewsError(loadError.message||'Unable to load reviews.'));
   },[id]);
+
+  const galleryImages = product ? normalizeProductGalleryImages(product.galleryImages, product.productImage) : [];
+  const activeImage = galleryImages[activeImageIndex] || galleryImages[0];
 
   if(loading)return <main className="store-page"><p className="empty-state">Loading product…</p></main>;
   if (!product || product.status !== 'Published') {
@@ -44,8 +50,8 @@ export default function ProductDetail() {
 
       <section className="detail-layout">
         <div className="detail-gallery">
-          <div className={`detail-main preview-${product.id}`}>{product.productImage&&<img className="detail-product-image" src={product.productImage} alt={`${product.title} preview`} />}<span className="preview-badge">{product.badge}</span>{!product.productImage&&<div className="detail-window"><i/><i/><i/><i/></div>}</div>
-          <div className="detail-thumbs"><button className="active preview-1"><span>Preview</span></button><button className="preview-2"><span>Dashboard</span></button><button className="preview-3"><span>Features</span></button></div>
+          <div className={`detail-main preview-${product.id}`}>{activeImage&&<img className="detail-product-image" src={activeImage} alt={`${product.title} preview ${activeImageIndex + 1}`} />}<span className="preview-badge">{product.badge}</span>{!activeImage&&<div className="detail-window"><i/><i/><i/><i/></div>}</div>
+          {galleryImages.length > 1 && <div className="detail-thumbs" aria-label="Product images">{galleryImages.map((image,index)=><button type="button" className={index===activeImageIndex?'active':''} key={image} aria-label={`View product image ${index+1}`} aria-pressed={index===activeImageIndex} onClick={()=>setActiveImageIndex(index)}><img src={image} alt="" /></button>)}</div>}
           {product.demoUrl && <a className="demo-button" href={product.demoUrl} target="_blank" rel="noreferrer">▶ Open live product demo</a>}
         </div>
 

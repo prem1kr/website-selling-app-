@@ -4,8 +4,10 @@ import { useDispatch, useSelector } from 'react-redux';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import CloudinaryUpload from '../../../../components/CloudinaryUpload';
+import ProductImageGalleryUpload from '../../../../components/ProductImageGalleryUpload';
 import {
   createAdminProduct,
+  removeAdminProductGalleryImage,
   resetAdminProductCreation,
   setAdminAddProductField,
   setAdminProductAsset,
@@ -72,7 +74,7 @@ export default function AdminAddProduct() {
           <section className="panel admin-form-card">
             <div className="admin-form-heading"><span>03</span><div><p>PREVIEW MEDIA</p><h2>Product image & demo video</h2></div></div>
             <div className="admin-media-grid">
-              <label>Product image<CloudinaryUpload className="admin-media-upload" accept="image/*" icon="＋" title="Upload product image" hint="PNG or JPG · 16:9 recommended" showPreview {...uploaderProps('productImage')} /></label>
+              <div className="product-gallery-field"><p>Product image gallery (up to 5)</p><ProductImageGalleryUpload images={assets.galleryImages || []} uploadState={uploadStates.galleryImages} uploadClassName="admin-media-upload" onUploadStateChange={(changes) => dispatch(setAdminUploadState({ field: 'galleryImages', changes }))} onUpload={(asset) => dispatch(setAdminProductAsset({ field: 'galleryImages', asset }))} onRemove={(index) => dispatch(removeAdminProductGalleryImage(index))} /></div>
               <label>Demo video<CloudinaryUpload className="admin-media-upload" accept="video/*" icon="▶" title="Upload demo video" hint="MP4 or WebM · Maximum 500 MB" {...uploaderProps('demoVideo')} /></label>
             </div>
           </section>

@@ -6,6 +6,7 @@ import { getCurrentUser, hasRole } from '../../../../lib/auth/session';
 import { serializeProduct } from '../../../../lib/db/serializers';
 import { getPlatformSettings } from '../../../../lib/db/platform-settings';
 import { notifyAdmins, notifyUsers } from '../../../../lib/notifications/create-notification';
+import { normalizeProductGalleryImages } from '../../../../lib/product-gallery';
 
 async function findAccessibleProduct(id, user) {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
@@ -54,6 +55,11 @@ export async function PATCH(request, { params }) {
     const settings = await getPlatformSettings();
     for (const field of ['title', 'category', 'description', 'badge', 'version', 'fileSize', 'demoUrl', 'sourceFile', 'appFile', 'productImage', 'demoVideo']) {
       if (body[field] !== undefined) product[field] = String(body[field]).trim();
+    }
+    if (body.galleryImages !== undefined) {
+      const galleryImages = normalizeProductGalleryImages(body.galleryImages, product.productImage);
+      product.productImage = galleryImages[0] || '';
+      product.galleryImages = galleryImages.slice(1);
     }
     if (product.category.toLowerCase() !== 'mobile app') product.appFile = '';
     if (body.price !== undefined) {

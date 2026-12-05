@@ -6,6 +6,7 @@ import { getCurrentUser, hasRole } from '../../../lib/auth/session';
 import { serializeProduct } from '../../../lib/db/serializers';
 import { getPlatformSettings } from '../../../lib/db/platform-settings';
 import { notifyAdmins } from '../../../lib/notifications/create-notification';
+import { normalizeProductGalleryImages } from '../../../lib/product-gallery';
 
 function cleanList(value) {
   return Array.isArray(value) ? value.map((item) => String(item).trim()).filter(Boolean).slice(0, 100) : [];
@@ -103,6 +104,7 @@ export async function POST(request) {
     const category = String(body.category || '').trim() || (isDraft ? 'Uncategorized' : '');
     const description = String(body.description || '').trim();
     const price = Number(body.price || 0);
+    const galleryImages = normalizeProductGalleryImages(body.galleryImages, body.productImage);
     if (!title || !category || (!description && !isDraft) || !Number.isFinite(price) || price < 0) {
       return NextResponse.json({ error: 'Title, category, description, and a valid price are required.' }, { status: 400 });
     }
@@ -128,7 +130,8 @@ export async function POST(request) {
       demoUrl: String(body.demoUrl || '').trim().slice(0, 500),
       sourceFile: String(body.sourceFile || '').trim().slice(0, 2000),
       appFile: category.toLowerCase() === 'mobile app' ? String(body.appFile || '').trim().slice(0, 2000) : '',
-      productImage: String(body.productImage || '').trim().slice(0, 2000),
+      productImage: galleryImages[0] || '',
+      galleryImages: galleryImages.slice(1),
       demoVideo: String(body.demoVideo || '').trim().slice(0, 2000),
       tech: cleanList(body.tech),
       features: cleanList(body.features),

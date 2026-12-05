@@ -3,8 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import CloudinaryUpload from '../../../components/CloudinaryUpload';
+import ProductImageGalleryUpload from '../../../components/ProductImageGalleryUpload';
 import {
   createSellerProduct,
+  removeProductGalleryImage,
   setAddProductError,
   setAddProductField,
   setProductAsset,
@@ -56,7 +58,7 @@ export default function AddProduct() {
               {productAssets.appFile&&<p className="upload-success" role="status">App build ready: {productAssets.appFile.name} ({(productAssets.appFile.bytes/(1024*1024)).toFixed(1)} MB)</p>}
             </>}
           </div>
-          <div className="form-section"><h2>Preview media</h2><div className="media-grid"><CloudinaryUpload className="media-upload" accept="image/*" icon="＋" title="Product image" hint="PNG or JPG · 16:9 recommended" showPreview uploadState={uploadStates.productImage} onUploadStateChange={(changes) => updateUpload('productImage', changes)} onUpload={(file) => dispatch(setProductAsset({ asset: 'productImage', file }))} /><CloudinaryUpload className="media-upload" accept="video/*" icon="▶" title="Demo video" hint="MP4 or WebM · Maximum 500 MB" uploadState={uploadStates.demoVideo} onUploadStateChange={(changes) => updateUpload('demoVideo', changes)} onUpload={(file) => dispatch(setProductAsset({ asset: 'demoVideo', file }))} /></div></div>
+          <div className="form-section"><h2>Preview media</h2><div className="media-grid"><div className="product-gallery-field"><p>Product image gallery (up to 5)</p><ProductImageGalleryUpload images={productAssets.galleryImages || []} uploadState={uploadStates.galleryImages} uploadClassName="media-upload" onUploadStateChange={(changes) => updateUpload('galleryImages', changes)} onUpload={(file) => dispatch(setProductAsset({ asset: 'galleryImages', file }))} onRemove={(index) => dispatch(removeProductGalleryImage(index))} /></div><CloudinaryUpload className="media-upload" accept="video/*" icon="▶" title="Demo video" hint="MP4 or WebM · Maximum 500 MB" uploadState={uploadStates.demoVideo} onUploadStateChange={(changes) => updateUpload('demoVideo', changes)} onUpload={(file) => dispatch(setProductAsset({ asset: 'demoVideo', file }))} /></div></div>
           {addProductError && <p className="auth-error" role="alert">{addProductError}</p>}
           <button className="primary-action form-submit" type="submit" disabled={addProductSaving||isUploading}>{isUploading?'Wait for uploads…':addProductSaving?'Submitting…':'Submit for review'}</button>
         </form>
