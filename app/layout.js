@@ -1,5 +1,6 @@
 import './globals.css';
 import Providers from './providers';
+import MarketplaceAI from '../components/MarketplaceAI';
 
 export const metadata = {
   title: 'codeVALT — Digital Goods Marketplace',
@@ -10,7 +11,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body><Providers>{children}</Providers></body>
+      <body><Providers>{children}<MarketplaceAI /></Providers></body>
     </html>
   );
 }

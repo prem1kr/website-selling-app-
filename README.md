@@ -50,6 +50,8 @@ codeVALT is a digital-goods marketplace built with Next.js. Buyers can discover 
 
 ### Shared platform
 
+- Floating codeVALT AI assistant for marketplace discovery, grounded in published MongoDB catalog results.
+- Optional OpenAI-compatible provider configuration; built-in catalog ranking remains available without an API key.
 - Role-restricted buyer, seller, and administrator areas.
 - Persistent in-app notification center with unread counts, mark-as-read controls, and role-specific marketplace events.
 - MongoDB-backed users, products, sessions, orders, favorites, reviews, and theme preferences.
@@ -106,6 +108,9 @@ Restart the development server after changing environment variables.
 | `CRON_SECRET` | Automatic seller payouts | Long random bearer secret used by the protected payout runner and internal approval requests. |
 | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Product and profile uploads | Cloudinary cloud name. This value is used in the browser. |
 | `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Product and profile uploads | Cloudinary unsigned upload preset. Configure the preset's allowed formats and limits in Cloudinary. |
+| `MARKETPLACE_AI_API_URL` | Optional AI provider | OpenAI-compatible chat completions endpoint. When both AI variables are absent, codeVALT AI uses the built-in catalog matcher. |
+| `MARKETPLACE_AI_API_KEY` | Optional AI provider | Server-side API key for the configured AI provider. Never prefix this value with `NEXT_PUBLIC_`. |
+| `MARKETPLACE_AI_MODEL` | Optional AI provider | Model name sent to the provider. Defaults to `gpt-4o-mini`. |
 
 Use the placeholders in `.env.example` only as a template. Do not commit `.env.local`, database credentials, Razorpay secrets, or other private credentials. Variables prefixed with `NEXT_PUBLIC_` are exposed to the browser and must not contain secrets.
 
