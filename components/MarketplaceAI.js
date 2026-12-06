@@ -34,7 +34,14 @@ export default function MarketplaceAI() {
       const response = await fetch('/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: question }),
+        body: JSON.stringify({
+          message: question,
+          history: messages.filter((entry) => !entry.loading).slice(-8).map((entry) => ({
+            role: entry.role,
+            text: entry.text,
+            productIds: entry.products?.map((product) => product.id) || [],
+          })),
+        }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Unable to use marketplace AI.');
@@ -45,7 +52,9 @@ export default function MarketplaceAI() {
     } catch (error) {
       setMessages((current) => [
         ...current.filter((entry) => !entry.loading),
-        { role: 'assistant', text: error.message || 'Unable to use marketplace AI.' },
+        { role: 'assistant', text: error instanceof TypeError
+          ? 'I could not reach the chat service. Please check your connection and try again.'
+          : error.message || 'Unable to use marketplace AI.' },
       ]);
     } finally {
       setSending(false);

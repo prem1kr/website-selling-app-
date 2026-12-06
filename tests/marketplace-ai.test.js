@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findMarketplaceMatches } from '../lib/marketplace-ai.js';
+import {
+  buildFallbackAnswer,
+  findMarketplaceMatches,
+  getMarketplaceProductsById,
+  getMarketplaceQuickReply,
+} from '../lib/marketplace-ai.js';
 
 const product = {
   id: 'template-id',
@@ -50,4 +55,25 @@ test('AI product matching searches listing technology and included items', () =>
   const matches = findMarketplaceMatches([unrelated, product], 'Next.js MongoDB setup guide');
 
   assert.equal(matches[0].id, product.id);
+});
+
+test('AI does not recommend unrelated listings for a missing dashboard category', () => {
+  const matches = findMarketplaceMatches([product], 'Can you suggest any dashboard app?');
+
+  assert.deepEqual(matches, []);
+  assert.match(buildFallbackAnswer('dashboard app', matches), /couldn’t find a published dashboard listing/i);
+});
+
+test('AI answers greetings and common site questions without catalog access', () => {
+  assert.match(getMarketplaceQuickReply('Hi'), /I’m codeVALT AI/);
+  assert.match(getMarketplaceQuickReply('How do I buy a product?'), /Razorpay in INR/);
+  assert.match(getMarketplaceQuickReply('What is this website built with?'), /Next\.js, React/);
+});
+
+test('AI can resolve follow-up product IDs into safe full listing details', () => {
+  const [match] = getMarketplaceProductsById([product], [product.id]);
+
+  assert.equal(match.title, product.title);
+  assert.equal(match.includes[0], 'Source code');
+  assert.equal(match.sourceFile, undefined);
 });
