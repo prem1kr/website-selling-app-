@@ -8,9 +8,17 @@ import BrandLogo from '../../../components/BrandLogo';
 import { formatCurrency } from '../../../lib/currency';
 import { normalizeProductGalleryImages } from '../../../lib/product-gallery';
 
+const ROLE_HOME = {
+  buyer: '/buyer',
+  seller: '/seller',
+  admin: '/admin',
+};
+
 export default function ProductDetail() {
   const { id } = useParams();
   const [product,setProduct]=useState(null);
+  const [account,setAccount]=useState(null);
+  const [accountStatus,setAccountStatus]=useState('checking');
   const [reviews,setReviews]=useState([]);
   const [reviewsError,setReviewsError]=useState('');
   const [error,setError]=useState('');
@@ -19,17 +27,31 @@ export default function ProductDetail() {
   const { cartProductIds, cartHydrated } = useSelector((state) => state.buyer);
 
   useEffect(()=>{
+    let active = true;
+    setAccountStatus('checking');
     fetch(`/api/products/${id}`).then(async response=>{
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||'Product not found.');
+      if (!active) return;
       setActiveImageIndex(0);
       setProduct(result.data);
-    }).catch(loadError=>setError(loadError.message||'Unable to load product.')).finally(()=>setLoading(false));
+    }).catch(loadError=>{ if (active) setError(loadError.message||'Unable to load product.'); }).finally(()=>{ if (active) setLoading(false); });
     fetch(`/api/reviews?productId=${id}`).then(async response=>{
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||'Unable to load reviews.');
+      if (!active) return;
       setReviews(result.data);
-    }).catch(loadError=>setReviewsError(loadError.message||'Unable to load reviews.'));
+    }).catch(loadError=>{ if (active) setReviewsError(loadError.message||'Unable to load reviews.'); });
+    fetch('/api/auth/me', { cache: 'no-store' }).then(async response => {
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to verify your account.');
+      if (!active) return;
+      setAccount(result.user);
+      setAccountStatus('checked');
+    }).catch(() => {
+      if (active) setAccountStatus('unavailable');
+    });
+    return () => { active = false; };
   },[id]);
 
   const galleryImages = product ? normalizeProductGalleryImages(product.galleryImages, product.productImage) : [];
@@ -45,7 +67,13 @@ export default function ProductDetail() {
       <header className="market-nav">
         <Link className="logo" href="/" aria-label="codeVALT home"><BrandLogo /></Link>
         <nav><Link href="/marketplace">Marketplace</Link><Link href="/buyer/favorites">Favorites</Link><Link href="/seller">Sell</Link></nav>
-        <div className="nav-actions"><Link href="/signin">Sign in</Link><Link className="pill-dark" href="/cart">Cart {cartHydrated ? `(${cartProductIds.length})` : ''}</Link></div>
+        <div className="nav-actions">
+          {accountStatus === 'checked' && (account
+            ? <Link href={ROLE_HOME[account.role] || '/'}>My account</Link>
+            : <Link href="/signin">Sign in</Link>)}
+          {accountStatus === 'unavailable' && <span title="Could not verify your account right now.">Account status unavailable</span>}
+          <Link className="pill-dark" href="/cart">Cart {cartHydrated ? `(${cartProductIds.length})` : ''}</Link>
+        </div>
       </header>
 
       <section className="detail-layout">
