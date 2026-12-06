@@ -14,7 +14,7 @@ export default function MarketplaceAI() {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState([
-    { role: 'assistant', text: 'Hi, I am codeVALT AI. Tell me what you want to build and I will search this marketplace.' },
+    { role: 'assistant', text: 'Hi! I’m codeVALT AI. Ask me about the marketplace, a product’s details, or what you’re looking for.' },
   ]);
   const [sending, setSending] = useState(false);
   const endRef = useRef(null);

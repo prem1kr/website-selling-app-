@@ -64,6 +64,15 @@ test('AI does not recommend unrelated listings for a missing dashboard category'
   assert.match(buildFallbackAnswer('dashboard app', matches), /couldn’t find a published dashboard listing/i);
 });
 
+test('AI excludes popular but irrelevant products from UI kit recommendations', () => {
+  const mobileApp = { ...product, id: 'mobile-id', category: 'Mobile app', title: 'Meeting scheduler', rating: 5 };
+  const uiKit = { ...product, id: 'ui-kit-id', category: 'UI kit', title: 'Reusable interface kit' };
+  const matches = findMarketplaceMatches([mobileApp, uiKit], 'Show me a UI kit');
+
+  assert.deepEqual(matches.map((match) => match.id), [uiKit.id]);
+  assert.match(getMarketplaceQuickReply('I want to know about UI kit'), /collection of reusable interface elements/);
+});
+
 test('AI answers greetings and common site questions without catalog access', () => {
   assert.match(getMarketplaceQuickReply('Hi'), /I’m codeVALT AI/);
   assert.match(getMarketplaceQuickReply('How do I buy a product?'), /Razorpay in INR/);
