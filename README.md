@@ -50,7 +50,7 @@ codeVALT is a digital-goods marketplace built with Next.js. Buyers can discover 
 
 ### Shared platform
 
-- Floating codeVALT AI assistant for marketplace discovery, grounded in published MongoDB catalog results.
+- Floating codeVALT AI assistant for marketplace discovery, grounded in the full public details of relevant published listings, including features, included items, technology, seller, pricing, version, ratings, and demos. Private source/download URLs are never sent to the AI provider.
 - Optional OpenAI-compatible provider configuration; built-in catalog ranking remains available without an API key.
 - Role-restricted buyer, seller, and administrator areas.
 - Persistent in-app notification center with unread counts, mark-as-read controls, and role-specific marketplace events.

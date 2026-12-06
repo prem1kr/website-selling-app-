@@ -70,7 +70,9 @@ export default function MarketplaceAI() {
                       <Link href={`/product/${product.id}`} key={product.id}>
                         <span>
                           <b>{product.title}</b>
-                          <small>{product.category} · ★ {Number(product.rating || 0).toFixed(1)}</small>
+                          <small>{product.category} · ★ {Number(product.rating || 0).toFixed(1)} ({product.reviewCount || 0})</small>
+                          {product.description && <small className="ai-result-description">{product.description}</small>}
+                          {product.tech?.length > 0 && <small className="ai-result-tech">Tech: {product.tech.slice(0, 4).join(', ')}</small>}
                         </span>
                         <strong>{formatCurrency(product.price, product.currency)}</strong>
                       </Link>

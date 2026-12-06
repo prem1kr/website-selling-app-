@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { findMarketplaceMatches } from '../lib/marketplace-ai.js';
+
+const product = {
+  id: 'template-id',
+  title: 'Studio storefront',
+  seller: 'Creator One',
+  category: 'Websites',
+  description: 'A storefront for independent brands.',
+  price: 2400,
+  currency: 'INR',
+  rating: 4.8,
+  reviewCount: 12,
+  sales: 30,
+  status: 'Published',
+  badge: 'Popular',
+  version: '2.1.0',
+  fileSize: '18 MB',
+  lastUpdated: '2026-10-01',
+  demoUrl: 'https://example.com/demo',
+  demoVideo: 'https://example.com/demo.mp4',
+  productImage: 'https://example.com/cover.jpg',
+  galleryImages: ['https://example.com/screen.jpg'],
+  freeApkDownload: false,
+  tech: ['Next.js', 'MongoDB'],
+  features: ['Product search', 'Cart'],
+  includes: ['Source code', 'Setup guide'],
+  sourceFile: 'https://example.com/private-source.zip',
+  appFile: 'https://example.com/private-app.apk',
+  readmeFile: 'https://example.com/private-readme',
+};
+
+test('AI product matches include public listing details but exclude download URLs', () => {
+  const [match] = findMarketplaceMatches([product], 'Does this include a setup guide?');
+
+  assert.equal(match.version, '2.1.0');
+  assert.equal(match.fileSize, '18 MB');
+  assert.deepEqual(match.tech, ['Next.js', 'MongoDB']);
+  assert.deepEqual(match.features, ['Product search', 'Cart']);
+  assert.deepEqual(match.includes, ['Source code', 'Setup guide']);
+  assert.equal(match.demoUrl, product.demoUrl);
+  assert.equal(match.sourceFile, undefined);
+  assert.equal(match.appFile, undefined);
+  assert.equal(match.readmeFile, undefined);
+});
+
+test('AI product matching searches listing technology and included items', () => {
+  const unrelated = { ...product, id: 'other', title: 'Minimal portfolio', tech: ['HTML'], includes: [] };
+  const matches = findMarketplaceMatches([unrelated, product], 'Next.js MongoDB setup guide');
+
+  assert.equal(matches[0].id, product.id);
+});
