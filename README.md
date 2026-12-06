@@ -108,11 +108,13 @@ Restart the development server after changing environment variables.
 | `CRON_SECRET` | Automatic seller payouts | Long random bearer secret used by the protected payout runner and internal approval requests. |
 | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Product and profile uploads | Cloudinary cloud name. This value is used in the browser. |
 | `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Product and profile uploads | Cloudinary unsigned upload preset. Configure the preset's allowed formats and limits in Cloudinary. |
-| `MARKETPLACE_AI_API_URL` | Optional AI provider | OpenAI-compatible chat completions endpoint. When both AI variables are absent, codeVALT AI uses the built-in catalog matcher. |
-| `MARKETPLACE_AI_API_KEY` | Optional AI provider | Server-side API key for the configured AI provider. Never prefix this value with `NEXT_PUBLIC_`. |
-| `MARKETPLACE_AI_MODEL` | Optional AI provider | Model name sent to the provider. Defaults to `gpt-4o-mini`. |
+| `MARKETPLACE_AI_API_URL` | Optional AI provider | Gemini OpenAI-compatible chat completions endpoint. |
+| `MARKETPLACE_AI_API_KEY` | Optional AI provider | Google AI Studio API key. Keep it server-side; never prefix it with `NEXT_PUBLIC_`. |
+| `MARKETPLACE_AI_MODEL` | Optional AI provider | Gemini model name. Defaults to `gemini-4-hydrogen`. |
 
 Use the placeholders in `.env.example` only as a template. Do not commit `.env.local`, database credentials, Razorpay secrets, or other private credentials. Variables prefixed with `NEXT_PUBLIC_` are exposed to the browser and must not contain secrets.
+
+To enable Gemini, create an API key in [Google AI Studio](https://aistudio.google.com/apikey), then set `MARKETPLACE_AI_API_KEY` in your local `.env.local` file. The endpoint and model are preconfigured above. Restart Next.js after changing environment variables. Do not paste the key into chat or commit it to source control.
 
 ## Database and sample products
 
