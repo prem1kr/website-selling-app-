@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { createPortal } from 'react-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   fetchNotifications,
@@ -92,34 +93,35 @@ export default function NotificationCenter() {
         </svg>
         {unreadCount > 0 && <span className="notification-count" aria-live="polite" aria-atomic="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
       </button>
-      {isOpen && (
-        <>
+      {isOpen && typeof document !== 'undefined' && createPortal(
+        <div className="notification-modal-layer">
           <button className="notification-backdrop" type="button" aria-label="Close notifications" onClick={() => setIsOpen(false)} />
           <section className="notification-panel" role="dialog" aria-modal="true" aria-label="Notifications">
-          <header>
-            <div><strong>Notifications</strong><small>{unreadCount} unread</small></div>
-            <div className="notification-panel-actions">
-              <button type="button" disabled={!unreadCount || markStatus === 'loading'} onClick={markAllRead}>Mark all read</button>
-              <button className="notification-close" type="button" onClick={() => setIsOpen(false)} aria-label="Close notifications">×</button>
+            <header>
+              <div><strong>Notifications</strong><small>{unreadCount} unread</small></div>
+              <div className="notification-panel-actions">
+                <button type="button" disabled={!unreadCount || markStatus === 'loading'} onClick={markAllRead}>Mark all read</button>
+                <button className="notification-close" type="button" onClick={() => setIsOpen(false)} aria-label="Close notifications">×</button>
+              </div>
+            </header>
+            {error && <p className="notification-error" role="alert">{error}</p>}
+            <div className="notification-list">
+              {notifications.map((notification) => (
+                <button
+                  className={`notification-item${notification.readAt ? '' : ' unread'}`}
+                  key={notification.id}
+                  type="button"
+                  onClick={() => openNotification(notification)}
+                >
+                  <span className="notification-item-heading"><strong>{notification.title}</strong><time>{displayTime(notification.createdAt)}</time></span>
+                  <span className="notification-message">{notification.message}</span>
+                </button>
+              ))}
+              {notifications.length === 0 && !error && <p className="notification-empty">You’re all caught up.</p>}
             </div>
-          </header>
-          {error && <p className="notification-error" role="alert">{error}</p>}
-          <div className="notification-list">
-            {notifications.map((notification) => (
-              <button
-                className={`notification-item${notification.readAt ? '' : ' unread'}`}
-                key={notification.id}
-                type="button"
-                onClick={() => openNotification(notification)}
-              >
-                <span className="notification-item-heading"><strong>{notification.title}</strong><time>{displayTime(notification.createdAt)}</time></span>
-                <span className="notification-message">{notification.message}</span>
-              </button>
-            ))}
-            {notifications.length === 0 && !error && <p className="notification-empty">You’re all caught up.</p>}
-          </div>
           </section>
-        </>
+        </div>,
+        document.body,
       )}
     </div>
   );

@@ -3,8 +3,9 @@
 .notification-toggle:hover{background:var(--surface-alt,#fafaf6)}
 .notification-bell{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .notification-count{position:absolute;top:-5px;right:-6px;min-width:20px;height:20px;padding:0 5px;border:2px solid var(--surface,#fff);border-radius:999px;background:#dc2626;color:white;display:grid;place-items:center;font-size:10px}
-.notification-backdrop{position:fixed;z-index:0;inset:0;width:100vw;height:100vh;height:100dvh;border:0;background:rgba(0,0,0,.38);cursor:default}
-.notification-panel{position:fixed;z-index:1;top:50%;right:auto;bottom:auto;left:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 32px));max-height:min(500px,calc(100vh - 32px));max-height:min(500px,calc(100dvh - 32px));overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:var(--ink);box-shadow:0 20px 70px rgba(0,0,0,.3)}
+.notification-modal-layer{position:fixed;z-index:2000;inset:0;display:grid;place-items:center;padding:16px}
+.notification-backdrop{position:absolute;z-index:0;inset:0;width:100%;height:100%;border:0;background:rgba(0,0,0,.38);cursor:default}
+.notification-panel{position:relative;z-index:1;width:min(420px,100%);max-height:min(500px,100%);overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:var(--ink);box-shadow:0 20px 70px rgba(0,0,0,.3)}
 .notification-panel>header{min-height:62px;padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
 .notification-panel>header strong,.notification-panel>header small{display:block}
 .notification-panel>header strong{font-size:13px}
@@ -23,4 +24,4 @@
 .notification-message{display:block;margin-top:5px;color:var(--muted);font-size:10px;line-height:1.45}
 .notification-empty,.notification-error{margin:0;padding:16px;color:var(--muted);font-size:11px}
 .notification-error{color:#b42318}
-@media(max-width:760px){.notification-center{right:12px;bottom:124px}.notification-panel{width:calc(100vw - 24px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}.notification-list{max-height:calc(100vh - 112px);max-height:calc(100dvh - 112px)}}
+@media(max-width:760px){.notification-center{right:12px;bottom:124px}.notification-panel{width:100%;max-height:100%}.notification-list{max-height:calc(100vh - 112px);max-height:calc(100dvh - 112px)}}
