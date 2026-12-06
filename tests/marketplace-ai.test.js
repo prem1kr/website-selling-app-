@@ -6,6 +6,10 @@ import {
   getMarketplaceProductsById,
   getMarketplaceQuickReply,
 } from '../lib/marketplace-ai.js';
+import {
+  normalizeNotificationAudiences,
+  parseNotificationDraft,
+} from '../lib/notifications/ai-draft.js';
 
 const product = {
   id: 'template-id',
@@ -85,4 +89,16 @@ test('AI can resolve follow-up product IDs into safe full listing details', () =
   assert.equal(match.title, product.title);
   assert.equal(match.includes[0], 'Source code');
   assert.equal(match.sourceFile, undefined);
+});
+
+test('notification draft parsing validates Gemini output and audience roles', () => {
+  assert.deepEqual(
+    parseNotificationDraft('```json\n{"title":"Scheduled maintenance","message":"Product uploads will be unavailable briefly."}\n```'),
+    { title: 'Scheduled maintenance', message: 'Product uploads will be unavailable briefly.' },
+  );
+  assert.deepEqual(
+    normalizeNotificationAudiences(['buyer', 'admin', 'buyer', 'unknown']),
+    ['buyer', 'admin'],
+  );
+  assert.throws(() => parseNotificationDraft('not JSON'), /invalid draft format/i);
 });

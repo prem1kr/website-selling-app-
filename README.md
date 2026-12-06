@@ -51,6 +51,7 @@ codeVALT is a digital-goods marketplace built with Next.js. Buyers can discover 
 ### Shared platform
 
 - Floating codeVALT AI assistant for greetings, common marketplace questions, product discovery, detailed listing questions, comparisons, and contextual follow-ups. Relevant published listings include public descriptions, features, included items, technology, seller, pricing, version, ratings, and demos; private source/download URLs are excluded.
+- Administrator notification assistant can draft or rewrite in-app announcements for buyers, sellers, and administrators. An administrator must review and explicitly send each announcement; Gemini receives only the admin-entered prompt/draft and selected audience labels.
 - Optional OpenAI-compatible provider configuration for open-ended general Q&A. Built-in replies and catalog matching remain available without an API key.
 - Role-restricted buyer, seller, and administrator areas.
 - Persistent in-app notification center with unread counts, mark-as-read controls, and role-specific marketplace events.
@@ -189,6 +190,7 @@ Administrators can publish zero-price Mobile app listings with an uploaded APK f
 | `/buyer/*` | Buyer dashboard, marketplace, favorites, purchases, downloads, and profile |
 | `/seller/*` | Seller dashboard, products, orders, payouts, reviews, and profile |
 | `/admin/*` | Administrator dashboard and management tools |
+| `/admin/notifications` | Review and send AI-drafted in-app announcements |
 | `/cart`, `/checkout` | Shopping cart and checkout |
 | `/api/notifications` | Authenticated in-app notification inbox and read state |
 

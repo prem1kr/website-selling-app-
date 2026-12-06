@@ -459,8 +459,8 @@ html[data-theme-ready='true'] .admin-page .row-action{background:var(--surface);
 .ai-status-dot{width:8px;height:8px;margin-top:4px;border-radius:50%;background:#79a51a;box-shadow:0 0 0 3px #edf5d9}
 .ai-panel header button{width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:var(--surface);font-size:22px;line-height:1}
 .ai-messages{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
-.ai-message{max-width:88%}
-.ai-message p{margin:0;padding:11px 12px;border-radius:10px;background:var(--surface-alt);border:1px solid var(--line);font-size:12px;line-height:1.55;white-space:pre-line}
+.ai-message{max-width:88%;min-width:0;overflow-wrap:anywhere}
+.ai-message p{max-width:100%;margin:0;padding:11px 12px;border-radius:10px;background:var(--surface-alt);border:1px solid var(--line);font-size:12px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere;word-break:normal}
 .ai-message.user{align-self:flex-end}
 .ai-message.user p{background:var(--lime);border-color:var(--lime)}
 .ai-starters{display:grid;gap:7px;margin-top:4px}
@@ -481,3 +481,22 @@ html[data-theme-ready='true'] .admin-page .row-action{background:var(--surface);
 .ai-compose button{width:42px;height:42px;border:0;border-radius:50%;background:var(--ink);color:white;font-size:18px}
 .ai-compose button:disabled{opacity:.45;cursor:wait}
 @media(max-width:760px){.marketplace-ai{right:12px;bottom:68px}.marketplace-ai.open{bottom:12px}.ai-launcher b{display:none}.ai-launcher{width:56px;padding:7px}.ai-panel{height:calc(100vh - 24px);width:calc(100vw - 24px)}}
+.admin-page .admin-notification-composer{max-width:980px;overflow:hidden}
+.admin-page .admin-notification-content{display:grid;gap:18px;padding:20px}
+.admin-page .admin-notification-safety{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface-alt);color:var(--muted);font-size:12px;line-height:1.55}
+.admin-page .admin-notification-label{display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:700}
+.admin-page .admin-notification-field-heading{display:flex;align-items:center;justify-content:space-between}
+.admin-page .admin-notification-field-heading small{color:var(--muted);font-size:10px;font-weight:500}
+.admin-page .admin-notification-label input,.admin-page .admin-notification-label textarea{width:100%;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);padding:11px 12px;font:inherit;font-weight:400}
+.admin-page .admin-notification-label input{height:44px}
+.admin-page .admin-notification-label textarea{resize:vertical;min-height:84px;line-height:1.5}
+.admin-page .admin-notification-audiences{display:flex;flex-wrap:wrap;gap:16px;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:8px}
+.admin-page .admin-notification-audiences legend{padding:0 5px;font-size:12px;font-weight:700}
+.admin-page .admin-notification-audiences label{display:flex;align-items:center;gap:7px;font-size:12px}
+.admin-page .admin-notification-audiences input{accent-color:#789c25}
+.admin-page .admin-notification-actions{display:flex;justify-content:flex-start}
+.admin-page .admin-notification-actions button,.admin-page .admin-notification-send{min-height:42px}
+.admin-page .admin-notification-draft{display:grid;gap:14px;padding-top:4px}
+.admin-page .admin-notification-status{margin:0;color:#557516;font-size:13px;font-weight:700}
+.admin-page .admin-notification-send{justify-self:start}
+@media(max-width:760px){.admin-page .admin-notification-content{padding:14px}.admin-page .admin-notification-audiences{gap:12px}.admin-page .admin-notification-send{width:100%}}
