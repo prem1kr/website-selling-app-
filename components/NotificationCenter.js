@@ -1,8 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import requestJson from '../lib/redux/requestJson';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  fetchNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  notificationStreamFailed,
+  notificationsReceived,
+} from '../lib/features/notifications/notificationsSlice';
 import './NotificationCenter.css';
 
 function displayTime(value) {
@@ -12,66 +19,48 @@ function displayTime(value) {
 
 export default function NotificationCenter() {
   const router = useRouter();
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const dispatch = useDispatch();
+  const { notifications, unreadCount, error, markStatus } = useSelector((state) => state.notifications);
   const [isOpen, setIsOpen] = useState(false);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const loadNotifications = useCallback(async () => {
-    try {
-      const result = await requestJson('/api/notifications');
-      setNotifications(result.data.notifications);
-      setUnreadCount(result.data.unreadCount);
-      setError('');
-    } catch (requestError) {
-      setError(requestError.message || 'Notifications are unavailable.');
-    }
-  }, []);
 
   useEffect(() => {
-    loadNotifications();
-    const intervalId = window.setInterval(loadNotifications, 30_000);
-    return () => window.clearInterval(intervalId);
-  }, [loadNotifications]);
-
-  async function markAllRead() {
-    setBusy(true);
-    try {
-      const result = await requestJson('/api/notifications', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ markAll: true }),
-      });
-      setNotifications((current) => current.map((notification) => ({
-        ...notification,
-        readAt: notification.readAt || new Date().toISOString(),
-      })));
-      setUnreadCount(result.data.unreadCount);
-      setError('');
-    } catch (requestError) {
-      setError(requestError.message || 'Unable to mark notifications as read.');
-    } finally {
-      setBusy(false);
+    function refreshWhenVisible() {
+      if (document.visibilityState === 'visible') dispatch(fetchNotifications());
     }
+
+    dispatch(fetchNotifications());
+    const stream = new EventSource('/api/notifications/stream');
+    stream.onmessage = (event) => {
+      try {
+        const result = JSON.parse(event.data);
+        if (result.error) {
+          dispatch(notificationStreamFailed());
+          return;
+        }
+        dispatch(notificationsReceived(result.data));
+      } catch {
+        dispatch(notificationStreamFailed());
+      }
+    };
+    stream.onerror = () => {
+      dispatch(notificationStreamFailed());
+      dispatch(fetchNotifications());
+    };
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    window.addEventListener('focus', refreshWhenVisible);
+    return () => {
+      stream.close();
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      window.removeEventListener('focus', refreshWhenVisible);
+    };
+  }, [dispatch]);
+
+  function markAllRead() {
+    dispatch(markAllNotificationsRead());
   }
 
   async function openNotification(notification) {
-    if (!notification.readAt) {
-      try {
-        const result = await requestJson('/api/notifications', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ notificationId: notification.id }),
-        });
-        setNotifications((current) => current.map((item) => (
-          item.id === notification.id ? { ...item, readAt: new Date().toISOString() } : item
-        )));
-        setUnreadCount(result.data.unreadCount);
-      } catch (requestError) {
-        setError(requestError.message || 'Unable to mark notification as read.');
-      }
-    }
+    if (!notification.readAt) await dispatch(markNotificationRead(notification.id));
     setIsOpen(false);
     router.push(notification.href);
   }
@@ -84,18 +73,21 @@ export default function NotificationCenter() {
         aria-expanded={isOpen}
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         title="Notifications"
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={() => {
+          setIsOpen((open) => !open);
+          dispatch(fetchNotifications());
+        }}
       >
         <svg className="notification-bell" aria-hidden="true" viewBox="0 0 24 24">
           <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
         </svg>
-        {unreadCount > 0 && <span className="notification-count">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+        {unreadCount > 0 && <span className="notification-count" aria-live="polite" aria-atomic="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
       </button>
       {isOpen && (
         <section className="notification-panel" aria-label="Notifications">
           <header>
             <div><strong>Notifications</strong><small>{unreadCount} unread</small></div>
-            <button type="button" disabled={!unreadCount || busy} onClick={markAllRead}>Mark all read</button>
+            <button type="button" disabled={!unreadCount || markStatus === 'loading'} onClick={markAllRead}>Mark all read</button>
           </header>
           {error && <p className="notification-error" role="alert">{error}</p>}
           <div className="notification-list">
