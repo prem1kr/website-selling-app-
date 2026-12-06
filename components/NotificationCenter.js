@@ -94,9 +94,8 @@ export default function NotificationCenter() {
         {unreadCount > 0 && <span className="notification-count" aria-live="polite" aria-atomic="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
       </button>
       {isOpen && typeof document !== 'undefined' && createPortal(
-        <div className="notification-modal-layer">
-          <button className="notification-backdrop" type="button" aria-label="Close notifications" onClick={() => setIsOpen(false)} />
-          <section className="notification-panel" role="dialog" aria-modal="true" aria-label="Notifications">
+        <div className="notification-popover-layer">
+          <section className="notification-panel" role="dialog" aria-label="Notifications">
             <header>
               <div><strong>Notifications</strong><small>{unreadCount} unread</small></div>
               <div className="notification-panel-actions">
