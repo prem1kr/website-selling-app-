@@ -55,6 +55,15 @@ export default function NotificationCenter() {
     };
   }, [dispatch]);
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') setIsOpen(false);
+    }
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [isOpen]);
+
   function markAllRead() {
     dispatch(markAllNotificationsRead());
   }
@@ -84,10 +93,15 @@ export default function NotificationCenter() {
         {unreadCount > 0 && <span className="notification-count" aria-live="polite" aria-atomic="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
       </button>
       {isOpen && (
-        <section className="notification-panel" aria-label="Notifications">
+        <>
+          <button className="notification-backdrop" type="button" aria-label="Close notifications" onClick={() => setIsOpen(false)} />
+          <section className="notification-panel" role="dialog" aria-modal="true" aria-label="Notifications">
           <header>
             <div><strong>Notifications</strong><small>{unreadCount} unread</small></div>
-            <button type="button" disabled={!unreadCount || markStatus === 'loading'} onClick={markAllRead}>Mark all read</button>
+            <div className="notification-panel-actions">
+              <button type="button" disabled={!unreadCount || markStatus === 'loading'} onClick={markAllRead}>Mark all read</button>
+              <button className="notification-close" type="button" onClick={() => setIsOpen(false)} aria-label="Close notifications">×</button>
+            </div>
           </header>
           {error && <p className="notification-error" role="alert">{error}</p>}
           <div className="notification-list">
@@ -104,7 +118,8 @@ export default function NotificationCenter() {
             ))}
             {notifications.length === 0 && !error && <p className="notification-empty">You’re all caught up.</p>}
           </div>
-        </section>
+          </section>
+        </>
       )}
     </div>
   );
